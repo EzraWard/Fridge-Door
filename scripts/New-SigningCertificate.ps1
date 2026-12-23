@@ -5,7 +5,9 @@
 
 .DESCRIPTION
   Creates a 10-year self-signed code-signing certificate whose subject matches the
-  package Publisher, CN=Ezra Ward. Exports the public .cer for the Surface.
+  package Publisher, CN=Ezra Ward. The key is RSA 3072 or larger, the signature
+  hash is SHA256, and the certificate has the code-signing EKU. Exports the public
+  .cer for the Surface.
   Optionally exports a password-protected .pfx. Keep the .pfx and its password
   outside this repository. Never commit them.
 
@@ -21,6 +23,8 @@ param(
     [string]$CerPath = "",
     [string]$PfxPath = "",
     [int]$Years = 10,
+    [ValidateSet(3072, 4096)]
+    [int]$KeyLength = 3072,
     [string]$Subject = "CN=Ezra Ward"
 )
 
@@ -43,7 +47,12 @@ if ($PfxPath -and (Test-InsideRepo $PfxPath)) {
 }
 
 $existing = Get-ChildItem Cert:\CurrentUser\My |
-    Where-Object { $_.Subject -eq $Subject -and $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date).AddYears(2) } |
+    Where-Object {
+        $_.Subject -eq $Subject -and
+        $_.HasPrivateKey -and
+        $_.NotAfter -gt (Get-Date).AddYears(2) -and
+        $_.PublicKey.Key.KeySize -ge 3072
+    } |
     Sort-Object NotAfter -Descending |
     Select-Object -First 1
 
@@ -55,6 +64,9 @@ if ($existing) {
     $cert = New-SelfSignedCertificate `
         -Type Custom `
         -Subject $Subject `
+        -KeyAlgorithm RSA `
+        -KeyLength $KeyLength `
+        -HashAlgorithm SHA256 `
         -KeyUsage DigitalSignature `
         -FriendlyName "Fridge Door signing" `
         -CertStoreLocation "Cert:\CurrentUser\My" `

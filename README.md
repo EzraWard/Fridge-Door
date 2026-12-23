@@ -18,7 +18,8 @@ This VM build uses **.NET 11** (`net11.0-windows10.0.26100.0`) with the Windows 
 - Idle photo slideshow with clock overlay
 - Demo mode when no Entra client ID is configured
 - Microsoft sign-in with MSAL.NET, persistent token cache, and Microsoft Graph for Outlook calendars, Microsoft To Do, and OneDrive photos
-- Theme setting: Light, Dark, or Automatic (system theme, and dark during the night-dimming window)
+- Theme setting: Light, Dark, or Automatic, following the Windows app mode
+- Family photo in the top-left corner, chosen in Settings and stored on the PC
 - DisplayRequest keep-awake, periodic refresh, offline banners, and optional night dimming
 - Native AOT Release builds, App Installer auto-update, StartupTask launch at sign-in, and full-screen kiosk windowing
 

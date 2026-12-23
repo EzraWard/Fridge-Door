@@ -1,10 +1,15 @@
 # App Installer auto-update
 
-The wall calendar updates itself from a `.appinstaller` file. Each release publishes three assets:
+The wall calendar updates itself from a `.appinstaller` file. Each release publishes these assets:
 
 - `WardFamilyCalendar.msixbundle`
 - `WardFamilyCalendar.appinstaller`
 - `WardFamilyCalendar.cer`
+- `Microsoft.UI.Xaml.2.8.x86.appx`
+- `Microsoft.UI.Xaml.2.8.x64.appx`
+- `Microsoft.UI.Xaml.2.8.arm64.appx`
+
+The app uses WinUI 2.8 controls. The `.appinstaller` lists the matching `Microsoft.UI.Xaml.2.8` framework package as a dependency, and App Installer installs that package when the PC does not already have this version.
 
 The bundle contains Native AOT packages for x86, x64, and ARM64. Windows installs the package that matches the device. The Surface Book 2 uses the x64 package.
 
@@ -22,7 +27,7 @@ https://github.com/EzraWard/Fridge-Door/releases/latest/download
 
 1. Keep the asset file names unchanged. GitHub `releases/latest/download/<file>` always serves the newest release asset with that name.
 2. Run `.\scripts\Publish-Release.ps1`. The generated `WardFamilyCalendar.appinstaller` points at the bundle on that base URL.
-3. After `gh` is signed in, publish the bundle, `.appinstaller`, and `.cer` as a GitHub Release.
+3. After `gh` is signed in, publish the bundle, `.appinstaller`, `.cer`, and the three WinUI 2.8 framework packages as a GitHub Release.
 
 GitHub's `/releases/latest` URL skips releases marked as prereleases. A beta build that should be installable from the `.appinstaller` must be published as a normal release, with Beta in the title or notes.
 

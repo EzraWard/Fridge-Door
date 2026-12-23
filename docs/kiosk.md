@@ -32,7 +32,7 @@ Home cannot run Assigned Access. Use this fallback only if the PC must stay on H
 2. Turn on automatic sign-in for that account (`netplwiz`, clear **Users must enter a user name and password**, then enter the account password). Store the password only on the kiosk, never in this repository.
 3. Trust the public certificate once with `Import-Certificate -FilePath .\WardFamilyCalendar.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople`, then open the `.appinstaller` file. Windows installs the x64 package from `WardFamilyCalendar.msixbundle`. Keep signing updates with that same certificate and Publisher `CN=Ezra Ward`. Demo mode works without a Microsoft sign-in.
 4. Launch the calendar once and accept the startup prompt so the packaged `StartupTask` can open it at sign-in. If the prompt is dismissed, enable **Ward Family Calendar** under Settings > Apps > Startup.
-5. The app sets `ApplicationView.PreferredLaunchWindowingMode` to full screen and calls `TryEnterFullScreenMode` on every launch, including StartupTask activation. UWP startup launches can otherwise appear minimized, so the app immediately restores full screen.
+5. The app sets `ApplicationView.PreferredLaunchWindowingMode` to full screen and calls `TryEnterFullScreenMode` on every launch, including StartupTask activation. UWP startup launches can otherwise appear minimized, so the app immediately restores full screen. Full-screen mode uses the standard system overlay, so a swipe from the top edge or the pointer at the top reveals the title bar. Settings also has **Exit full screen** and **Close app**.
 6. Run `.\scripts\Install-KioskHome.ps1` as the kiosk user. That script:
    - auto-hides the taskbar
    - turns off toast notifications

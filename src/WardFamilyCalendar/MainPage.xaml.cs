@@ -4,6 +4,7 @@ using WardFamilyCalendar.Services;
 using Windows.System.Display;
 using Windows.UI;
 using Windows.UI.Text;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
@@ -40,12 +41,14 @@ public sealed partial class MainPage : Page
     private DateTime _anchor = DateTime.Today;
     private bool _choresMode;
     private bool _settingsMode;
+    private bool _renderingSettings;
     private bool _choresWeek;
     private DateTime _lastInput = DateTime.Now;
     private int _photoIndex;
     private CalendarEvent? _editing;
     private string _editorPersonId = "gus";
     private bool _displayRequested;
+    private readonly UISettings _uiSettings = new();
     private bool? _appliedDark;
     private double _lastWidth;
     private double _lastHeight;
@@ -53,10 +56,13 @@ public sealed partial class MainPage : Page
     public MainPage()
     {
         InitializeComponent();
+        RequestedTheme = ThemeService.CurrentElementTheme;
         _graph = new GraphService(_auth);
         Loaded += MainPage_Loaded;
+        _uiSettings.ColorValuesChanged += UiSettings_ColorValuesChanged;
         PointerPressed += (_, _) => NoteInput();
         KeyDown += (_, _) => NoteInput();
+        AddHandler(PointerMovedEvent, new PointerEventHandler(RevealTitleBarFromTopEdge), true);
         SizeChanged += (_, e) =>
         {
             if (!IsLoaded || _settingsMode)
@@ -79,7 +85,17 @@ public sealed partial class MainPage : Page
     private async void MainPage_Loaded(object sender, RoutedEventArgs e)
     {
         _settings = await _settingsStore.LoadAsync();
+        if (!ThemeService.HasSavedPreference())
+        {
+            ThemeService.SavePreference(_settings.Theme);
+        }
+        else
+        {
+            _settings.Theme = ThemeService.ReadSavedPreference();
+        }
+
         ApplyTheme(force: true);
+        await ApplyFamilyPhotoAsync();
         KeepAwake();
         EditorRepeat.Items.Add("Does not repeat");
         EditorRepeat.Items.Add("Weekly");
@@ -121,6 +137,34 @@ public sealed partial class MainPage : Page
         catch
         {
         }
+    }
+
+    private void RevealTitleBarFromTopEdge(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Position.Y <= 3)
+        {
+            App.RevealSystemTitleBar();
+        }
+    }
+
+    private async Task ApplyFamilyPhotoAsync()
+    {
+        BitmapImage? photo = await FamilyPhotoService.LoadBitmapAsync();
+        if (photo == null)
+        {
+            FamilyPhotoEllipse.Fill = null;
+            FamilyPhotoEllipse.Visibility = Visibility.Collapsed;
+            FamilyInitialsBadge.Visibility = Visibility.Visible;
+            return;
+        }
+
+        FamilyPhotoEllipse.Fill = new ImageBrush
+        {
+            ImageSource = photo,
+            Stretch = Stretch.UniformToFill
+        };
+        FamilyPhotoEllipse.Visibility = Visibility.Visible;
+        FamilyInitialsBadge.Visibility = Visibility.Collapsed;
     }
 
     private void NoteInput()
@@ -169,28 +213,32 @@ public sealed partial class MainPage : Page
             : hour >= _settings.NightDimStartHour && hour < _settings.NightDimEndHour;
     }
 
+    private void UiSettings_ColorValuesChanged(UISettings sender, object args)
+    {
+        if (_settings.Theme != ThemePreference.Automatic)
+        {
+            return;
+        }
+
+        _ = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal, () =>
+        {
+            if (ApplyTheme())
+            {
+                Render();
+            }
+        });
+    }
+
     private bool ApplyTheme(bool force = false)
     {
-        bool dark = _settings.Theme switch
-        {
-            ThemePreference.Dark => true,
-            ThemePreference.Light => false,
-            _ => IsNightNow() || Application.Current.RequestedTheme == ApplicationTheme.Dark
-        };
-
-        if (!force && _appliedDark == dark)
+        bool changed = ThemeService.Apply(_settings.Theme, this);
+        bool dark = ThemeService.IsDark;
+        if (!force && !changed && _appliedDark == dark)
         {
             return false;
         }
 
         _appliedDark = dark;
-        var dictionaries = Application.Current.Resources.MergedDictionaries;
-        dictionaries.Clear();
-        dictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri(dark ? "ms-appx:///Themes/Dark.xaml" : "ms-appx:///Themes/Light.xaml")
-        });
-        RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
         return true;
     }
 
@@ -380,8 +428,16 @@ public sealed partial class MainPage : Page
 
     private void StyleSwitch(Button button, bool on)
     {
-        button.Background = on ? ThemeBrush("SurfaceBrush") : new SolidColorBrush(Colors.Transparent);
-        button.Foreground = on ? ThemeBrush("TextBrush") : ThemeBrush("MutedBrush");
+        button.ClearValue(Button.BackgroundProperty);
+        button.ClearValue(Button.ForegroundProperty);
+        if (on && FindAccentButtonStyle() is Style accentStyle)
+        {
+            button.Style = accentStyle;
+        }
+        else
+        {
+            button.ClearValue(Button.StyleProperty);
+        }
     }
 
     private IEnumerable<CalendarEvent> VisibleEvents() =>
@@ -1347,6 +1403,7 @@ public sealed partial class MainPage : Page
 
     private void RenderSettings()
     {
+        _renderingSettings = true;
         var panel = new StackPanel { Margin = new Thickness(8), MaxWidth = 920 };
         panel.Children.Add(Title("Settings"));
         panel.Children.Add(Label("Theme"));
@@ -1355,14 +1412,89 @@ public sealed partial class MainPage : Page
         theme.Items.Add("Dark");
         theme.Items.Add("Automatic");
         theme.SelectedIndex = (int)_settings.Theme;
+        theme.SelectionChanged += (_, _) =>
+        {
+            if (_renderingSettings || theme.SelectedIndex < 0)
+            {
+                return;
+            }
+
+            _settings.Theme = (ThemePreference)theme.SelectedIndex;
+            ThemeService.SavePreference(_settings.Theme);
+            ApplyTheme(force: true);
+            _ = _settingsStore.SaveAsync(_settings);
+            Render();
+        };
         panel.Children.Add(theme);
         panel.Children.Add(new TextBlock
         {
-            Text = "Automatic follows the Windows theme and switches to dark during the night-dimming window.",
+            Text = "Automatic follows the Windows app mode and updates when Windows changes between light and dark.",
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 12),
             Foreground = ThemeBrush("MutedBrush")
         });
+
+        panel.Children.Add(Label("Family photo"));
+        var photoRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        var photoPreview = new Grid { Width = 56, Height = 56, Margin = new Thickness(0, 0, 12, 0) };
+        var photoInitials = new Border
+        {
+            Width = 56,
+            Height = 56,
+            CornerRadius = new CornerRadius(28),
+            Background = ThemeBrush("AccentBrush"),
+            Child = new TextBlock
+            {
+                Text = "WF",
+                Foreground = new SolidColorBrush(Colors.White),
+                FontWeight = FontWeights.Bold,
+                FontSize = 18,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            }
+        };
+        var photoCircle = new Ellipse { Width = 56, Height = 56, Visibility = Visibility.Collapsed };
+        photoPreview.Children.Add(photoInitials);
+        photoPreview.Children.Add(photoCircle);
+        photoRow.Children.Add(photoPreview);
+        panel.Children.Add(photoRow);
+
+        var photoButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
+        var choosePhoto = new Button { Content = "Choose photo", Height = 46, Margin = new Thickness(0, 0, 8, 0) };
+        var removePhoto = new Button { Content = "Remove photo", Height = 46 };
+        photoButtons.Children.Add(choosePhoto);
+        photoButtons.Children.Add(removePhoto);
+        panel.Children.Add(photoButtons);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Choose a JPG, PNG, or HEIC picture. It is saved on this PC and shown as a circle in the top-left corner.",
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 12),
+            Foreground = ThemeBrush("MutedBrush")
+        });
+
+        _ = RefreshSettingsPhotoPreviewAsync(photoInitials, photoCircle);
+        choosePhoto.Click += async (_, _) =>
+        {
+            try
+            {
+                if (await FamilyPhotoService.PickAndSaveAsync())
+                {
+                    await ApplyFamilyPhotoAsync();
+                    await RefreshSettingsPhotoPreviewAsync(photoInitials, photoCircle);
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowBanner(ex.Message);
+            }
+        };
+        removePhoto.Click += async (_, _) =>
+        {
+            await FamilyPhotoService.RemoveAsync();
+            await ApplyFamilyPhotoAsync();
+            await RefreshSettingsPhotoPreviewAsync(photoInitials, photoCircle);
+        };
 
         panel.Children.Add(Label("Entra client ID"));
         var client = new TextBox { Text = _settings.ClientId, Margin = new Thickness(0, 0, 0, 12) };
@@ -1426,13 +1558,34 @@ public sealed partial class MainPage : Page
         }
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 24) };
-        var save = new Button { Content = "Save settings", Height = 46, Margin = new Thickness(0, 0, 8, 0), Background = ThemeBrush("AccentBrush"), Foreground = new SolidColorBrush(Colors.White) };
+        var save = new Button { Content = "Save settings", Height = 46, Margin = new Thickness(0, 0, 8, 0) };
+        if (FindAccentButtonStyle() is Style accent)
+        {
+            save.Style = accent;
+        }
+
         var signIn = new Button { Content = "Sign in with Microsoft", Height = 46, Margin = new Thickness(0, 0, 8, 0) };
         var loadLists = new Button { Content = "Load calendars and lists", Height = 46 };
         buttons.Children.Add(save);
         buttons.Children.Add(signIn);
         buttons.Children.Add(loadLists);
         panel.Children.Add(buttons);
+
+        var windowButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 24) };
+        var exitFullScreen = new Button { Content = "Exit full screen", Height = 46, Margin = new Thickness(0, 0, 8, 0) };
+        var closeApp = new Button { Content = "Close app", Height = 46 };
+        windowButtons.Children.Add(exitFullScreen);
+        windowButtons.Children.Add(closeApp);
+        panel.Children.Add(windowButtons);
+        exitFullScreen.Click += (_, _) =>
+        {
+            ApplicationView view = ApplicationView.GetForCurrentView();
+            if (view.IsFullScreenMode)
+            {
+                view.ExitFullScreenMode();
+            }
+        };
+        closeApp.Click += (_, _) => Application.Current.Exit();
 
         save.Click += async (_, _) =>
         {
@@ -1475,8 +1628,10 @@ public sealed partial class MainPage : Page
                 _settings.People[i].TodoListId = todoBoxes[i].Text.Trim();
             }
 
+            ThemeService.SavePreference(_settings.Theme);
             await _settingsStore.SaveAsync(_settings);
             ApplyTheme(force: true);
+            Render();
             await RefreshDataAsync();
         };
 
@@ -1514,6 +1669,27 @@ public sealed partial class MainPage : Page
         };
 
         SettingsHost.Content = panel;
+        _renderingSettings = false;
+    }
+
+    private async Task RefreshSettingsPhotoPreviewAsync(Border initials, Ellipse circle)
+    {
+        BitmapImage? photo = await FamilyPhotoService.LoadBitmapAsync();
+        if (photo == null)
+        {
+            circle.Fill = null;
+            circle.Visibility = Visibility.Collapsed;
+            initials.Visibility = Visibility.Visible;
+            return;
+        }
+
+        circle.Fill = new ImageBrush
+        {
+            ImageSource = photo,
+            Stretch = Stretch.UniformToFill
+        };
+        circle.Visibility = Visibility.Visible;
+        initials.Visibility = Visibility.Collapsed;
     }
 
     private TextBlock Title(string text) => new()
@@ -1703,7 +1879,19 @@ public sealed partial class MainPage : Page
         return ev.Start.LocalDateTime.Date == day.Date;
     }
 
-    private Brush ThemeBrush(string key) => (Brush)Application.Current.Resources[key];
+    private static Style? FindAccentButtonStyle()
+    {
+        try
+        {
+            return Application.Current.Resources["AccentButtonStyle"] as Style;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private Brush ThemeBrush(string key) => ThemeService.GetBrush(key);
 
     private SolidColorBrush PillFill(string hex)
     {

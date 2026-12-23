@@ -1,3 +1,4 @@
+using WardFamilyCalendar.Services;
 using Windows.ApplicationModel;
 using Windows.ApplicationModel.Activation;
 using Windows.UI.ViewManagement;
@@ -13,6 +14,9 @@ public partial class App : Application
 
     public App()
     {
+        // Application.RequestedTheme must be set before InitializeComponent so the first
+        // resource load uses the saved Light/Dark/Automatic choice.
+        RequestedTheme = ThemeService.ResolveStartupTheme();
         InitializeComponent();
         Suspending += OnSuspending;
         ApplicationView.PreferredLaunchWindowingMode = ApplicationViewWindowingMode.FullScreen;
@@ -36,6 +40,7 @@ public partial class App : Application
         {
             rootFrame = new Frame();
             rootFrame.NavigationFailed += OnNavigationFailed;
+            rootFrame.RequestedTheme = ThemeService.CurrentElementTheme;
             Window.Current.Content = rootFrame;
         }
 
@@ -54,10 +59,30 @@ public partial class App : Application
     internal static void EnterKioskFullScreen()
     {
         ApplicationView view = ApplicationView.GetForCurrentView();
+        // Standard lets a swipe from the top edge, or the pointer at the top, reveal the system title bar.
+        view.FullScreenSystemOverlayMode = FullScreenSystemOverlayMode.Standard;
         ApplicationView.PreferredLaunchWindowingMode = ApplicationViewWindowingMode.FullScreen;
         if (!view.IsFullScreenMode)
         {
             view.TryEnterFullScreenMode();
+        }
+
+        ThemeService.ApplyTitleBar(ThemeService.IsDark);
+    }
+
+    internal static void RevealSystemTitleBar()
+    {
+        try
+        {
+            ApplicationView view = ApplicationView.GetForCurrentView();
+            view.FullScreenSystemOverlayMode = FullScreenSystemOverlayMode.Standard;
+            if (view.IsFullScreenMode)
+            {
+                view.ShowStandardSystemOverlays();
+            }
+        }
+        catch
+        {
         }
     }
 

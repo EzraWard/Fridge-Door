@@ -8,6 +8,26 @@
     Publisher="{{PUBLISHER}}"
     Version="{{VERSION}}"
     Uri="https://github.com/EzraWard/Fridge-Door/releases/latest/download/{{BUNDLE_FILE}}" />
+  <Dependencies>
+    <Package
+      Name="Microsoft.UI.Xaml.2.8"
+      Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+      Version="{{WINUI_VERSION}}"
+      ProcessorArchitecture="x86"
+      Uri="{{BASE_URL}}/Microsoft.UI.Xaml.2.8.x86.appx" />
+    <Package
+      Name="Microsoft.UI.Xaml.2.8"
+      Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+      Version="{{WINUI_VERSION}}"
+      ProcessorArchitecture="x64"
+      Uri="{{BASE_URL}}/Microsoft.UI.Xaml.2.8.x64.appx" />
+    <Package
+      Name="Microsoft.UI.Xaml.2.8"
+      Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+      Version="{{WINUI_VERSION}}"
+      ProcessorArchitecture="arm64"
+      Uri="{{BASE_URL}}/Microsoft.UI.Xaml.2.8.arm64.appx" />
+  </Dependencies>
   <UpdateSettings>
     <OnLaunch HoursBetweenUpdateChecks="{{HOURS}}" ShowPrompt="false" UpdateBlocksActivation="false" />
     <AutomaticBackgroundTask />

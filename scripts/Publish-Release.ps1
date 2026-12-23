@@ -182,8 +182,34 @@ if ($LASTEXITCODE -ne 0) {
 
 $baseUrl = $config.baseUrl.TrimEnd("/")
 $appInstaller = Get-Content $templatePath -Raw
+$winuiPackage = Get-ChildItem (Join-Path $env:USERPROFILE ".nuget\packages\microsoft.ui.xaml") -Directory |
+    Sort-Object { [Version]$_.Name } -Descending |
+    Select-Object -First 1
+if (-not $winuiPackage) { throw "Microsoft.UI.Xaml NuGet package was not restored." }
+$winuiVersion = $null
+foreach ($arch in @("x86", "x64", "arm64")) {
+    $frameworkAppx = Join-Path $winuiPackage.FullName "tools\AppX\$arch\Release\Microsoft.UI.Xaml.2.8.appx"
+    if (-not (Test-Path $frameworkAppx)) { throw "Missing WinUI framework package $frameworkAppx" }
+    $frameworkOut = Join-Path $releaseDir "Microsoft.UI.Xaml.2.8.$arch.appx"
+    Copy-Item $frameworkAppx $frameworkOut -Force
+    if (-not $winuiVersion) {
+        $frameworkExtract = Join-Path $env:TEMP ("wfc-winui-" + [guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Path $frameworkExtract | Out-Null
+        try {
+            Copy-Item $frameworkAppx (Join-Path $frameworkExtract "framework.zip")
+            Expand-Archive (Join-Path $frameworkExtract "framework.zip") (Join-Path $frameworkExtract "unpacked") -Force
+            [xml]$frameworkManifest = Get-Content (Join-Path $frameworkExtract "unpacked\AppxManifest.xml")
+            $winuiVersion = $frameworkManifest.Package.Identity.Version
+        } finally {
+            if (Test-Path $frameworkExtract) { Remove-Item $frameworkExtract -Recurse -Force }
+        }
+    }
+}
+if (-not $winuiVersion) { throw "Could not read the Microsoft.UI.Xaml.2.8 package version." }
+
 $appInstaller = $appInstaller.Replace("{{VERSION}}", $nextVersion)
 $appInstaller = $appInstaller.Replace("{{BASE_URL}}", $baseUrl)
+$appInstaller = $appInstaller.Replace("{{WINUI_VERSION}}", $winuiVersion)
 $appInstaller = $appInstaller.Replace("https://github.com/EzraWard/Fridge-Door/releases/latest/download", $baseUrl)
 $appInstaller = $appInstaller.Replace("{{APPINSTALLER_FILE}}", $config.appInstallerFileName)
 $appInstaller = $appInstaller.Replace("{{PACKAGE_NAME}}", $config.packageName)

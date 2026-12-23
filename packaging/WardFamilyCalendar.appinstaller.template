@@ -3,12 +3,11 @@
   xmlns="http://schemas.microsoft.com/appx/appinstaller/2021"
   Version="{{VERSION}}"
   Uri="https://github.com/EzraWard/Fridge-Door/releases/latest/download/{{APPINSTALLER_FILE}}">
-  <MainPackage
+  <MainBundle
     Name="{{PACKAGE_NAME}}"
     Publisher="{{PUBLISHER}}"
     Version="{{VERSION}}"
-    ProcessorArchitecture="{{ARCHITECTURE}}"
-    Uri="https://github.com/EzraWard/Fridge-Door/releases/latest/download/{{MSIX_FILE}}" />
+    Uri="https://github.com/EzraWard/Fridge-Door/releases/latest/download/{{BUNDLE_FILE}}" />
   <UpdateSettings>
     <OnLaunch HoursBetweenUpdateChecks="{{HOURS}}" ShowPrompt="false" UpdateBlocksActivation="false" />
     <AutomaticBackgroundTask />

@@ -1,15 +1,18 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Bump the package version, build a Native AOT Release MSIX, sign it, and write App Installer assets.
+  Bump the package version, build Native AOT MSIX packages for x86, x64, and ARM64, bundle them, sign the bundle, and write App Installer assets.
 
 .DESCRIPTION
-  Reads packaging/release-config.json. Set baseUrl there before publishing.
+  Reads packaging/release-config.json. Each release builds win-x86, win-x64, and win-arm64,
+  combines the packages into WardFamilyCalendar.msixbundle, and points the .appinstaller at that bundle.
   By default the script writes a local release folder. Pass -PublishGitHub to create a GitHub Release
-  after the GitHub repository exists and the GitHub CLI is signed in.
+  after the GitHub CLI is signed in. Publish beta builds as a normal release, not a prerelease:
+  GitHub /releases/latest skips prereleases, and the .appinstaller URLs use that path.
 
 .EXAMPLE
   .\scripts\Publish-Release.ps1
+  .\scripts\Publish-Release.ps1 -NoBump
   .\scripts\Publish-Release.ps1 -PublishGitHub
 #>
 [CmdletBinding()]
@@ -33,6 +36,16 @@ if ([string]::IsNullOrWhiteSpace($config.baseUrl)) {
     throw "packaging/release-config.json is missing baseUrl."
 }
 
+$platformByArch = @{
+    "x86" = "x86"
+    "x64" = "x64"
+    "arm64" = "ARM64"
+}
+$architectures = @($config.architectures)
+if ($architectures.Count -eq 0) {
+    throw "packaging/release-config.json is missing architectures."
+}
+
 [xml]$manifest = Get-Content $manifestPath
 $currentVersion = [Version]$manifest.Package.Identity.Version
 if (-not $NoBump) {
@@ -48,18 +61,36 @@ $env:PATH = "C:\Program Files\dotnet;" + $env:PATH
 $env:DOTNET_ROOT = "C:\Program Files\dotnet"
 if (-not (Test-Path $MsBuildPath)) { throw "MSBuild not found at $MsBuildPath" }
 
-& $MsBuildPath $projectPath /p:Configuration=Release /p:Platform=x64 /restore /v:m /nologo
-if ($LASTEXITCODE -ne 0) { throw "Release build failed with exit code $LASTEXITCODE" }
-
-$builtMsix = Get-ChildItem (Join-Path $repoRoot "src\WardFamilyCalendar\AppPackages") -Recurse -Filter "WardFamilyCalendar_${nextVersion}_x64.msix" |
-    Sort-Object LastWriteTime -Descending |
-    Select-Object -First 1
-if (-not $builtMsix) { throw "Could not find the Release MSIX for version $nextVersion" }
-
 $releaseDir = Join-Path $repoRoot "artifacts\release\$nextVersion"
-New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
-$msixOut = Join-Path $releaseDir $config.msixFileName
-Copy-Item $builtMsix.FullName $msixOut -Force
+$bundleInput = Join-Path $releaseDir "bundle-input"
+if (Test-Path $bundleInput) { Remove-Item $bundleInput -Recurse -Force }
+New-Item -ItemType Directory -Path $bundleInput -Force | Out-Null
+
+foreach ($arch in $architectures) {
+    $platform = $platformByArch[$arch.ToLowerInvariant()]
+    if (-not $platform) { throw "Unsupported architecture '$arch'. Use x86, x64, or arm64." }
+
+    Write-Host "Building Native AOT Release for $platform"
+    & $MsBuildPath $projectPath /p:Configuration=Release /p:Platform=$platform /restore /v:m /nologo
+    if ($LASTEXITCODE -ne 0) { throw "Release build failed for $platform with exit code $LASTEXITCODE" }
+
+    $builtMsix = Get-ChildItem (Join-Path $repoRoot "src\WardFamilyCalendar\AppPackages") -Recurse -Filter "WardFamilyCalendar_${nextVersion}_${platform}.msix" |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if (-not $builtMsix) {
+        $builtMsix = Get-ChildItem (Join-Path $repoRoot "src\WardFamilyCalendar\AppPackages") -Recurse -Filter "WardFamilyCalendar_${nextVersion}_$($arch.ToLowerInvariant()).msix" |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+    }
+    if (-not $builtMsix) { throw "Could not find the Release MSIX for version $nextVersion platform $platform" }
+
+    $packageDir = Join-Path $releaseDir "packages\$platform"
+    if (Test-Path $packageDir) { Remove-Item $packageDir -Recurse -Force }
+    New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
+    Copy-Item $builtMsix.FullName (Join-Path $packageDir $builtMsix.Name) -Force
+    Copy-Item $builtMsix.FullName (Join-Path $bundleInput $builtMsix.Name) -Force
+    Write-Host "Packaged $($builtMsix.Name)"
+}
 
 $cert = $null
 if ($CertificateThumbprint) {
@@ -91,10 +122,35 @@ $signTool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse 
     Sort-Object FullName -Descending |
     Select-Object -First 1
 if (-not $signTool) { throw "signtool.exe was not found" }
-& $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $msixOut
-if ($LASTEXITCODE -ne 0) { throw "signtool failed" }
-& $signTool.FullName verify /pa $msixOut
-if ($LASTEXITCODE -ne 0) { throw "signtool verify failed" }
+
+# MakeAppx requires every package in the bundle to be signed with the same certificate.
+Get-ChildItem $bundleInput -Filter *.msix | ForEach-Object {
+    & $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $_.FullName
+    if ($LASTEXITCODE -ne 0) { throw "signtool failed for $($_.Name)" }
+}
+
+$makeAppx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter makeappx.exe |
+    Where-Object { $_.FullName -match "\\x64\\makeappx.exe$" } |
+    Sort-Object FullName -Descending |
+    Select-Object -First 1
+if (-not $makeAppx) { throw "makeappx.exe was not found" }
+
+$bundleOut = Join-Path $releaseDir $config.bundleFileName
+if (Test-Path $bundleOut) { Remove-Item $bundleOut -Force }
+& $makeAppx.FullName bundle /d $bundleInput /p $bundleOut /o
+if ($LASTEXITCODE -ne 0) { throw "MakeAppx bundle failed with exit code $LASTEXITCODE" }
+
+& $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $bundleOut
+if ($LASTEXITCODE -ne 0) { throw "signtool failed for the bundle" }
+& $signTool.FullName verify /pa $bundleOut
+if ($LASTEXITCODE -ne 0) {
+    # A self-signed publisher is trusted only after the .cer is imported. Confirm the signature itself.
+    $signature = Get-AuthenticodeSignature $bundleOut
+    if ($signature.SignerCertificate.Thumbprint -ne $cert.Thumbprint) {
+        throw "signtool verify failed and the bundle signer does not match $($cert.Thumbprint)"
+    }
+    Write-Warning "signtool verify /pa did not trust the chain on this PC. Bundle is signed by $($cert.Thumbprint)."
+}
 
 $baseUrl = $config.baseUrl.TrimEnd("/")
 $appInstaller = Get-Content $templatePath -Raw
@@ -104,20 +160,19 @@ $appInstaller = $appInstaller.Replace("https://github.com/EzraWard/Fridge-Door/r
 $appInstaller = $appInstaller.Replace("{{APPINSTALLER_FILE}}", $config.appInstallerFileName)
 $appInstaller = $appInstaller.Replace("{{PACKAGE_NAME}}", $config.packageName)
 $appInstaller = $appInstaller.Replace("{{PUBLISHER}}", $config.publisher)
-$appInstaller = $appInstaller.Replace("{{ARCHITECTURE}}", $config.architecture)
-$appInstaller = $appInstaller.Replace("{{MSIX_FILE}}", $config.msixFileName)
+$appInstaller = $appInstaller.Replace("{{BUNDLE_FILE}}", $config.bundleFileName)
 $appInstaller = $appInstaller.Replace("{{HOURS}}", [string]$config.hoursBetweenUpdateChecks)
 $appInstallerOut = Join-Path $releaseDir $config.appInstallerFileName
 [IO.File]::WriteAllText($appInstallerOut, $appInstaller)
 
 Write-Host "Release assets:"
-Get-ChildItem $releaseDir | Format-Table Name, Length -AutoSize
+Get-ChildItem $releaseDir -File | Format-Table Name, Length -AutoSize
 
 if ($PublishGitHub) {
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
         throw "GitHub CLI (gh) is required for -PublishGitHub"
     }
     $tag = "v$nextVersion"
-    gh release create $tag $msixOut, $appInstallerOut, $cerOut --title "Ward Family Calendar $nextVersion" --notes "Native AOT MSIX $nextVersion with App Installer auto-update."
+    gh release create $tag $bundleOut, $appInstallerOut, $cerOut --title "Fridge Door $nextVersion" --notes "Native AOT MSIX bundle $nextVersion with App Installer auto-update."
     if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
 }

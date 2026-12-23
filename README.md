@@ -29,7 +29,7 @@ Prerequisites:
 - Windows 11
 - .NET 11 SDK
 - Visual Studio 2026 or Build Tools 2026 with **WinUI application development build tools** / UWP tools
-- MSVC x64/x86 build tools (`link.exe`) for Native AOT
+- MSVC x86, x64, and ARM64 build tools (`link.exe`) for Native AOT. ARM64 packages are cross-compiled from x64 and need the MSVC ARM64 tools.
 - Windows 11 SDK 10.0.26100 or later
 
 Use Visual Studio MSBuild so the XAML compiler runs. `dotnet build` alone does not produce a runnable UWP package for this project.
@@ -40,7 +40,7 @@ Use Visual Studio MSBuild so the XAML compiler runs. `dotnet build` alone does n
 
 The sideload package is written under `src\WardFamilyCalendar\AppPackages\`. Release builds compile the app with Native AOT, so the MSIX contains a native `WardFamilyCalendar.exe` and does not ship the managed IL assembly or the CoreCLR JIT runtime.
 
-To bump the version, build, sign, and write App Installer assets:
+To bump the version, build x86, x64, and ARM64, sign the bundle, and write App Installer assets:
 
 ```powershell
 .\scripts\Publish-Release.ps1
@@ -59,7 +59,7 @@ The package Publisher is `CN=Ezra Ward`. Sign every build with the same self-sig
 .\scripts\New-SigningCertificate.ps1 -PfxPath "$env:USERPROFILE\FridgeDoor-signing.pfx"
 ```
 
-2. `.\scripts\Publish-Release.ps1` signs the MSIX with that certificate from the current user's certificate store.
+2. `.\scripts\Publish-Release.ps1` builds the x86, x64, and ARM64 packages, bundles them, and signs `WardFamilyCalendar.msixbundle` with that certificate from the current user's certificate store.
 
 3. On the Surface, trust the public certificate once, from an elevated PowerShell window:
 

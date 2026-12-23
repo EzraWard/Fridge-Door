@@ -2,9 +2,11 @@
 
 The wall calendar updates itself from a `.appinstaller` file. Each release publishes three assets:
 
-- `WardFamilyCalendar_x64.msix`
+- `WardFamilyCalendar.msixbundle`
 - `WardFamilyCalendar.appinstaller`
 - `WardFamilyCalendar.cer`
+
+The bundle contains Native AOT packages for x86, x64, and ARM64. Windows installs the package that matches the device. The Surface Book 2 uses the x64 package.
 
 The App Installer file checks for updates **on launch** and through **AutomaticBackgroundTask** (about every 8 hours). On-launch checks run at most every 4 hours. `ShowPrompt` and `UpdateBlocksActivation` are both false, so the kiosk updates silently and stays usable.
 
@@ -19,10 +21,12 @@ https://github.com/EzraWard/Fridge-Door/releases/latest/download
 ```
 
 1. Keep the asset file names unchanged. GitHub `releases/latest/download/<file>` always serves the newest release asset with that name.
-2. Run `.\scripts\Publish-Release.ps1`. The generated `WardFamilyCalendar.appinstaller` points at that base URL.
-3. After `gh` is signed in, run `.\scripts\Publish-Release.ps1 -PublishGitHub` to create the GitHub Release and upload the MSIX, `.appinstaller`, and `.cer`.
+2. Run `.\scripts\Publish-Release.ps1`. The generated `WardFamilyCalendar.appinstaller` points at the bundle on that base URL.
+3. After `gh` is signed in, publish the bundle, `.appinstaller`, and `.cer` as a GitHub Release.
 
-The first kiosk install must use the `.appinstaller` file, not a bare `.msix`. A bare MSIX install does not register the update URI.
+GitHub's `/releases/latest` URL skips releases marked as prereleases. A beta build that should be installable from the `.appinstaller` must be published as a normal release, with Beta in the title or notes.
+
+The first kiosk install must use the `.appinstaller` file, not a bare `.msix` or `.msixbundle`. A bare package install does not register the update URI.
 
 ## One-time certificate trust
 
@@ -44,4 +48,4 @@ Every later update must be signed with that same certificate, and the package Pu
 
 ## Version bumps
 
-`Publish-Release.ps1` increments the fourth part of the package version in `Package.appxmanifest` on every run, then builds, signs, and writes `artifacts/release/<version>/`. Pass `-NoBump` only when you need to rebuild the current version.
+`Publish-Release.ps1` increments the fourth part of the package version in `Package.appxmanifest` on every run, then builds x86, x64, and ARM64, signs the bundle, and writes `artifacts/release/<version>/`. Pass `-NoBump` only when you need to rebuild the current version.

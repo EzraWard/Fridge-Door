@@ -9,7 +9,7 @@
   <Identity
     Name="EzraWard.WardFamilyCalendar"
     Publisher="CN=Ezra Ward"
-    Version="1.0.3.0" />
+    Version="0.1.0.0" />
 
   <mp:PhoneIdentity PhoneProductId="8f3c2a91-6d44-4b1e-9c70-2a7e5d91b4c8" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 

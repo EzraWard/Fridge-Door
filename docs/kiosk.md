@@ -10,7 +10,7 @@ Assigned Access single-app kiosk is available on Pro, Enterprise, and Education.
 
 1. Install Windows 11 Pro and confirm activation.
 2. Trust the public signing certificate once, from elevated PowerShell: `Import-Certificate -FilePath .\WardFamilyCalendar.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople`.
-3. Install from the `.appinstaller` file so auto-update is registered. Sign every later update with the same certificate and Publisher `CN=Ezra Ward`.
+3. Install from the `.appinstaller` file so auto-update is registered. The installer downloads `WardFamilyCalendar.msixbundle` and Windows selects the x64 package on the Surface Book 2. Sign every later update with the same certificate and Publisher `CN=Ezra Ward`.
 4. Open **Settings > Accounts > Other users > Set up a kiosk**.
 5. Create or choose the kiosk account.
 6. Choose **Kiosk** and select **Ward Family Calendar**.
@@ -30,7 +30,7 @@ Home cannot run Assigned Access. Use this fallback only if the PC must stay on H
 
 1. Create a dedicated local account for the wall display.
 2. Turn on automatic sign-in for that account (`netplwiz`, clear **Users must enter a user name and password**, then enter the account password). Store the password only on the kiosk, never in this repository.
-3. Trust the public certificate once with `Import-Certificate -FilePath .\WardFamilyCalendar.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople`, then install from the `.appinstaller` file. Keep signing updates with that same certificate and Publisher `CN=Ezra Ward`.
+3. Trust the public certificate once with `Import-Certificate -FilePath .\WardFamilyCalendar.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople`, then open the `.appinstaller` file. Windows installs the x64 package from `WardFamilyCalendar.msixbundle`. Keep signing updates with that same certificate and Publisher `CN=Ezra Ward`. Demo mode works without a Microsoft sign-in.
 4. Launch the calendar once and accept the startup prompt so the packaged `StartupTask` can open it at sign-in. If the prompt is dismissed, enable **Ward Family Calendar** under Settings > Apps > Startup.
 5. The app sets `ApplicationView.PreferredLaunchWindowingMode` to full screen and calls `TryEnterFullScreenMode` on every launch, including StartupTask activation. UWP startup launches can otherwise appear minimized, so the app immediately restores full screen.
 6. Run `.\scripts\Install-KioskHome.ps1` as the kiosk user. That script:

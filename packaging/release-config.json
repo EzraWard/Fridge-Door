@@ -2,9 +2,9 @@
   "baseUrl": "https://github.com/EzraWard/Fridge-Door/releases/latest/download",
   "packageName": "EzraWard.WardFamilyCalendar",
   "publisher": "CN=Ezra Ward",
-  "architecture": "x64",
+  "architectures": ["x86", "x64", "arm64"],
   "hoursBetweenUpdateChecks": 4,
-  "msixFileName": "WardFamilyCalendar_x64.msix",
+  "bundleFileName": "WardFamilyCalendar.msixbundle",
   "appInstallerFileName": "WardFamilyCalendar.appinstaller",
   "certificateFileName": "WardFamilyCalendar.cer"
 }

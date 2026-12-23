@@ -28,6 +28,8 @@ public sealed partial class MainPage : Page
     private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromMinutes(10) };
     private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly DispatcherTimer _slideTimer = new() { Interval = TimeSpan.FromSeconds(12) };
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(1) };
+    private readonly UpdateService _updates = new();
 
     private AppSettings _settings = SettingsStore.CreateDefault();
     private List<CalendarEvent> _events = [];
@@ -87,13 +89,23 @@ public sealed partial class MainPage : Page
         _refreshTimer.Tick += async (_, _) => await RefreshDataAsync();
         _idleTimer.Tick += (_, _) => CheckIdle();
         _slideTimer.Tick += (_, _) => AdvanceSlide();
+        _updateTimer.Tick += async (_, _) => await CheckForUpdateAsync();
         _clockTimer.Start();
         _refreshTimer.Start();
         _idleTimer.Start();
+        _updateTimer.Start();
 
+        App.EnterKioskFullScreen();
+        await App.EnsureStartupTaskAsync();
         TickClock();
         await RefreshDataAsync();
         Render();
+        await CheckForUpdateAsync();
+    }
+
+    private async Task CheckForUpdateAsync()
+    {
+        await _updates.TryRestartForUpdateAsync();
     }
 
     private void KeepAwake()

@@ -72,42 +72,7 @@ public sealed class GraphService
 
     public async Task<CalendarEvent?> SaveEventAsync(CalendarEvent item, string calendarId)
     {
-        var payload = new Dictionary<string, object?>
-        {
-            ["subject"] = item.Title,
-            ["isAllDay"] = item.AllDay,
-            ["location"] = new Dictionary<string, string> { ["displayName"] = item.Location },
-            ["start"] = new Dictionary<string, string>
-            {
-                ["dateTime"] = item.Start.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss"),
-                ["timeZone"] = "UTC"
-            },
-            ["end"] = new Dictionary<string, string>
-            {
-                ["dateTime"] = item.End.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss"),
-                ["timeZone"] = "UTC"
-            }
-        };
-
-        if (item.Repeat == "weekly")
-        {
-            payload["recurrence"] = new Dictionary<string, object>
-            {
-                ["pattern"] = new Dictionary<string, object>
-                {
-                    ["type"] = "weekly",
-                    ["interval"] = 1,
-                    ["daysOfWeek"] = new[] { item.Start.LocalDateTime.DayOfWeek.ToString().ToLowerInvariant() }
-                },
-                ["range"] = new Dictionary<string, object>
-                {
-                    ["type"] = "noEnd",
-                    ["startDate"] = item.Start.LocalDateTime.ToString("yyyy-MM-dd")
-                }
-            };
-        }
-
-        string json = JsonSerializer.Serialize(payload);
+        string json = WriteEventPayload(item);
         string url = string.IsNullOrWhiteSpace(item.Id) || item.Id.StartsWith("local-", StringComparison.Ordinal)
             ? $"https://graph.microsoft.com/v1.0/me/calendars/{Uri.EscapeDataString(calendarId)}/events"
             : $"https://graph.microsoft.com/v1.0/me/events/{Uri.EscapeDataString(item.Id)}";
@@ -169,13 +134,13 @@ public sealed class GraphService
 
     public async Task SetChoreDoneAsync(string listId, string taskId, bool done)
     {
-        string json = JsonSerializer.Serialize(new { status = done ? "completed" : "notStarted" });
+        string json = WriteStatusPayload(done);
         await SendAsync(HttpMethod.Patch, $"https://graph.microsoft.com/v1.0/me/todo/lists/{Uri.EscapeDataString(listId)}/tasks/{Uri.EscapeDataString(taskId)}", json);
     }
 
     public async Task AddChoreAsync(string listId, string title)
     {
-        string json = JsonSerializer.Serialize(new { title });
+        string json = WriteTitlePayload(title);
         await SendAsync(HttpMethod.Post, $"https://graph.microsoft.com/v1.0/me/todo/lists/{Uri.EscapeDataString(listId)}/tasks", json);
     }
 
@@ -293,6 +258,76 @@ public sealed class GraphService
             AllDay = item.TryGetProperty("isAllDay", out JsonElement allDay) && allDay.GetBoolean(),
             Location = location
         };
+    }
+
+    private static string WriteEventPayload(CalendarEvent item)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("subject", item.Title);
+            writer.WriteBoolean("isAllDay", item.AllDay);
+            writer.WriteStartObject("location");
+            writer.WriteString("displayName", item.Location);
+            writer.WriteEndObject();
+            WriteGraphTime(writer, "start", item.Start);
+            WriteGraphTime(writer, "end", item.End);
+            if (item.Repeat == "weekly")
+            {
+                writer.WriteStartObject("recurrence");
+                writer.WriteStartObject("pattern");
+                writer.WriteString("type", "weekly");
+                writer.WriteNumber("interval", 1);
+                writer.WriteStartArray("daysOfWeek");
+                writer.WriteStringValue(item.Start.LocalDateTime.DayOfWeek.ToString().ToLowerInvariant());
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+                writer.WriteStartObject("range");
+                writer.WriteString("type", "noEnd");
+                writer.WriteString("startDate", item.Start.LocalDateTime.ToString("yyyy-MM-dd"));
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static void WriteGraphTime(Utf8JsonWriter writer, string name, DateTimeOffset value)
+    {
+        writer.WriteStartObject(name);
+        writer.WriteString("dateTime", value.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss"));
+        writer.WriteString("timeZone", "UTC");
+        writer.WriteEndObject();
+    }
+
+    private static string WriteStatusPayload(bool done)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("status", done ? "completed" : "notStarted");
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static string WriteTitlePayload(string title)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            writer.WriteString("title", title);
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
     }
 
     private static DateTimeOffset ReadGraphTime(JsonElement node)

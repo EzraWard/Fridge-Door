@@ -1,0 +1,116 @@
+#Requires -Version 5.1
+<#
+.SYNOPSIS
+  Bump the package version, build a Native AOT Release MSIX, sign it, and write App Installer assets.
+
+.DESCRIPTION
+  Reads packaging/release-config.json. Set baseUrl there before publishing.
+  By default the script writes a local release folder. Pass -PublishGitHub to create a GitHub Release
+  after the GitHub repository exists and the GitHub CLI is signed in.
+
+.EXAMPLE
+  .\scripts\Publish-Release.ps1
+  .\scripts\Publish-Release.ps1 -PublishGitHub
+#>
+[CmdletBinding()]
+param(
+    [switch]$NoBump,
+    [switch]$PublishGitHub,
+    [string]$CertificateThumbprint = "",
+    [string]$MsBuildPath = "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\MSBuild\Current\Bin\MSBuild.exe"
+)
+
+$ErrorActionPreference = "Stop"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$configPath = Join-Path $repoRoot "packaging\release-config.json"
+$manifestPath = Join-Path $repoRoot "src\WardFamilyCalendar\Package.appxmanifest"
+$projectPath = Join-Path $repoRoot "src\WardFamilyCalendar\WardFamilyCalendar.csproj"
+$templatePath = Join-Path $repoRoot "packaging\WardFamilyCalendar.appinstaller.template"
+
+if (-not (Test-Path $configPath)) { throw "Missing $configPath" }
+$config = Get-Content $configPath -Raw | ConvertFrom-Json
+if ($config.baseUrl -match "OWNER/REPO") {
+    Write-Warning "baseUrl still uses the OWNER/REPO placeholder. Update packaging/release-config.json before the kiosk can fetch updates."
+}
+
+[xml]$manifest = Get-Content $manifestPath
+$currentVersion = [Version]$manifest.Package.Identity.Version
+if (-not $NoBump) {
+    $nextVersion = "{0}.{1}.{2}.{3}" -f $currentVersion.Major, $currentVersion.Minor, $currentVersion.Build, ($currentVersion.Revision + 1)
+    $manifest.Package.Identity.Version = $nextVersion
+    $manifest.Save($manifestPath)
+    Write-Host "Bumped package version $currentVersion -> $nextVersion"
+} else {
+    $nextVersion = $currentVersion.ToString()
+}
+
+$env:PATH = "C:\Program Files\dotnet;" + $env:PATH
+$env:DOTNET_ROOT = "C:\Program Files\dotnet"
+if (-not (Test-Path $MsBuildPath)) { throw "MSBuild not found at $MsBuildPath" }
+
+& $MsBuildPath $projectPath /p:Configuration=Release /p:Platform=x64 /restore /v:m /nologo
+if ($LASTEXITCODE -ne 0) { throw "Release build failed with exit code $LASTEXITCODE" }
+
+$builtMsix = Get-ChildItem (Join-Path $repoRoot "src\WardFamilyCalendar\AppPackages") -Recurse -Filter "WardFamilyCalendar_${nextVersion}_x64.msix" |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+if (-not $builtMsix) { throw "Could not find the Release MSIX for version $nextVersion" }
+
+$releaseDir = Join-Path $repoRoot "artifacts\release\$nextVersion"
+New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
+$msixOut = Join-Path $releaseDir $config.msixFileName
+Copy-Item $builtMsix.FullName $msixOut -Force
+
+$cert = $null
+if ($CertificateThumbprint) {
+    $cert = Get-ChildItem Cert:\CurrentUser\My, Cert:\LocalMachine\My -ErrorAction SilentlyContinue |
+        Where-Object { $_.Thumbprint -eq $CertificateThumbprint } |
+        Select-Object -First 1
+}
+if (-not $cert) {
+    $cert = Get-ChildItem Cert:\CurrentUser\My |
+        Where-Object { $_.Subject -eq $config.publisher -and $_.HasPrivateKey } |
+        Select-Object -First 1
+}
+if (-not $cert) {
+    $cert = New-SelfSignedCertificate -Type Custom -Subject $config.publisher -KeyUsage DigitalSignature -FriendlyName "Ward Family Calendar" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+    Write-Host "Created signing certificate $($cert.Thumbprint)"
+}
+
+$cerOut = Join-Path $releaseDir $config.certificateFileName
+Export-Certificate -Cert $cert -FilePath $cerOut | Out-Null
+
+$signTool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe |
+    Where-Object { $_.FullName -match "\\x64\\signtool.exe$" } |
+    Sort-Object FullName -Descending |
+    Select-Object -First 1
+if (-not $signTool) { throw "signtool.exe was not found" }
+& $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $msixOut
+if ($LASTEXITCODE -ne 0) { throw "signtool failed" }
+& $signTool.FullName verify /pa $msixOut
+if ($LASTEXITCODE -ne 0) { throw "signtool verify failed" }
+
+$baseUrl = $config.baseUrl.TrimEnd("/")
+$appInstaller = Get-Content $templatePath -Raw
+$appInstaller = $appInstaller.Replace("{{VERSION}}", $nextVersion)
+$appInstaller = $appInstaller.Replace("{{BASE_URL}}", $baseUrl)
+$appInstaller = $appInstaller.Replace("{{APPINSTALLER_FILE}}", $config.appInstallerFileName)
+$appInstaller = $appInstaller.Replace("{{PACKAGE_NAME}}", $config.packageName)
+$appInstaller = $appInstaller.Replace("{{PUBLISHER}}", $config.publisher)
+$appInstaller = $appInstaller.Replace("{{ARCHITECTURE}}", $config.architecture)
+$appInstaller = $appInstaller.Replace("{{MSIX_FILE}}", $config.msixFileName)
+$appInstaller = $appInstaller.Replace("{{HOURS}}", [string]$config.hoursBetweenUpdateChecks)
+$appInstallerOut = Join-Path $releaseDir $config.appInstallerFileName
+[IO.File]::WriteAllText($appInstallerOut, $appInstaller)
+
+Write-Host "Release assets:"
+Get-ChildItem $releaseDir | Format-Table Name, Length -AutoSize
+
+if ($PublishGitHub) {
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+        throw "GitHub CLI (gh) is required for -PublishGitHub"
+    }
+    $tag = "v$nextVersion"
+    gh release create $tag $msixOut, $appInstallerOut, $cerOut --title "Ward Family Calendar $nextVersion" --notes "Native AOT MSIX $nextVersion with App Installer auto-update."
+    if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+}

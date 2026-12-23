@@ -7,7 +7,6 @@ namespace WardFamilyCalendar.Services;
 public sealed class SettingsStore
 {
     private const string FileName = "settings.json";
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     public async Task<AppSettings> LoadAsync()
     {
@@ -15,7 +14,7 @@ public sealed class SettingsStore
         {
             StorageFile file = await ApplicationData.Current.LocalFolder.GetFileAsync(FileName);
             string json = await FileIO.ReadTextAsync(file);
-            AppSettings? settings = JsonSerializer.Deserialize<AppSettings>(json);
+            AppSettings? settings = JsonSerializer.Deserialize(json, AppJsonContext.Default.AppSettings);
             if (settings != null)
             {
                 if (settings.People.Count == 0)
@@ -41,7 +40,7 @@ public sealed class SettingsStore
     {
         settings.DemoMode = settings.DemoMode || string.IsNullOrWhiteSpace(settings.ClientId);
         StorageFile file = await ApplicationData.Current.LocalFolder.CreateFileAsync(FileName, CreationCollisionOption.ReplaceExisting);
-        await FileIO.WriteTextAsync(file, JsonSerializer.Serialize(settings, JsonOptions));
+        await FileIO.WriteTextAsync(file, JsonSerializer.Serialize(settings, AppJsonContext.Default.AppSettings));
     }
 
     public static AppSettings CreateDefault() => new()

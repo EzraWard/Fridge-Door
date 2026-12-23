@@ -1,6 +1,7 @@
 bin/
 obj/
 AppPackages/
+artifacts/
 *.user
 *.pfx
 *.cer

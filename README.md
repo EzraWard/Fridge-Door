@@ -4,7 +4,7 @@ Native Windows UWP wall calendar for the Ward household, built with C# and XAML 
 
 Target display: 15-inch Microsoft Surface Book 2, 3240×2160, 3:2 landscape, Windows 11, mounted as an always-on single-app kiosk.
 
-This VM build uses **.NET 11** (`net11.0-windows10.0.26100.0`) with the Windows 11 SDK 10.0.26100 and Visual Studio 2026 Build Tools.
+This VM build uses **.NET 11** (`net11.0-windows10.0.26100.0`) with the Windows 11 SDK 10.0.26100 and Visual Studio 2026 Build Tools. Release packages are compiled with **Native AOT** (`PublishAot`).
 
 ## Features
 
@@ -18,6 +18,7 @@ This VM build uses **.NET 11** (`net11.0-windows10.0.26100.0`) with the Windows 
 - Microsoft sign-in with MSAL.NET, persistent token cache, and Microsoft Graph for Outlook calendars, Microsoft To Do, and OneDrive photos
 - Theme setting: Light, Dark, or Automatic (system theme, and dark during the night-dimming window)
 - DisplayRequest keep-awake, periodic refresh, offline banners, and optional night dimming
+- Native AOT Release builds, App Installer auto-update, StartupTask launch at sign-in, and full-screen kiosk windowing
 
 ## Build the MSIX
 
@@ -26,6 +27,7 @@ Prerequisites:
 - Windows 11
 - .NET 11 SDK
 - Visual Studio 2026 or Build Tools 2026 with **WinUI application development build tools** / UWP tools
+- MSVC x64/x86 build tools (`link.exe`) for Native AOT
 - Windows 11 SDK 10.0.26100 or later
 
 Use Visual Studio MSBuild so the XAML compiler runs. `dotnet build` alone does not produce a runnable UWP package for this project.
@@ -34,7 +36,15 @@ Use Visual Studio MSBuild so the XAML compiler runs. `dotnet build` alone does n
 & "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\MSBuild\Current\Bin\MSBuild.exe" src\WardFamilyCalendar\WardFamilyCalendar.csproj /p:Configuration=Release /p:Platform=x64 /restore
 ```
 
-The sideload package is written under `src\WardFamilyCalendar\AppPackages\`.
+The sideload package is written under `src\WardFamilyCalendar\AppPackages\`. Release builds compile the app with Native AOT, so the MSIX contains a native `WardFamilyCalendar.exe` and does not ship the managed IL assembly or the CoreCLR JIT runtime.
+
+To bump the version, build, sign, and write App Installer assets:
+
+```powershell
+.\scripts\Publish-Release.ps1
+```
+
+See [docs/updates.md](docs/updates.md) for the placeholder GitHub Release URL and auto-update settings.
 
 ### Sign and install
 
@@ -84,17 +94,11 @@ The Microsoft sign-in is the only login. MSAL keeps a token cache in the app's l
 
 If no client ID is saved, the app stays in demo mode and does not require sign-in.
 
-## Assigned Access single-app kiosk
+## Kiosk setup
 
-Assigned Access requires **Windows 11 Pro, Enterprise, or Education**. Home edition cannot run a single-app kiosk.
+Prefer **Windows 11 Pro** Assigned Access. The Surface Book 2 shipped with Windows 10 Pro, so a clean Pro install should activate from the device digital license. Windows 11 Home is documented as a fallback. Full steps are in [docs/kiosk.md](docs/kiosk.md).
 
-1. Install the signed MSIX for the kiosk user.
-2. Open Settings > Accounts > Other users > Set up a kiosk.
-3. Create or choose the kiosk account.
-4. Choose **Kiosk** and select **Ward Family Calendar**.
-5. Finish setup and sign in as that account. The calendar launches full screen.
-
-You can also configure this with the Assigned Access CSP or PowerShell `Set-AssignedAccess` on Pro/Enterprise/Education.
+The app itself enables a packaged StartupTask, launches full screen, and restarts after a silent App Installer update.
 
 ## Keep the screen on and avoid update restarts
 

@@ -3,12 +3,13 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-  IgnorableNamespaces="uap mp">
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  IgnorableNamespaces="uap uap5 mp">
 
   <Identity
     Name="EzraWard.WardFamilyCalendar"
     Publisher="CN=Ezra Ward"
-    Version="1.0.2.0" />
+    Version="1.0.3.0" />
 
   <mp:PhoneIdentity PhoneProductId="8f3c2a91-6d44-4b1e-9c70-2a7e5d91b4c8" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
@@ -42,6 +43,14 @@
           <uap:Rotation Preference="landscape" />
         </uap:InitialRotationPreference>
       </uap:VisualElements>
+      <Extensions>
+        <uap5:Extension Category="windows.startupTask">
+          <uap5:StartupTask
+            TaskId="WardFamilyCalendarStartup"
+            Enabled="false"
+            DisplayName="Ward Family Calendar" />
+        </uap5:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

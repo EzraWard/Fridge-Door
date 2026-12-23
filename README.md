@@ -28,8 +28,10 @@ Prerequisites:
 - Visual Studio 2026 or Build Tools 2026 with **WinUI application development build tools** / UWP tools
 - Windows 11 SDK 10.0.26100 or later
 
+Use Visual Studio MSBuild so the XAML compiler runs. `dotnet build` alone does not produce a runnable UWP package for this project.
+
 ```powershell
-dotnet build src\WardFamilyCalendar\WardFamilyCalendar.csproj -c Release -p:Platform=x64
+& "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\MSBuild\Current\Bin\MSBuild.exe" src\WardFamilyCalendar\WardFamilyCalendar.csproj /p:Configuration=Release /p:Platform=x64 /restore
 ```
 
 The sideload package is written under `src\WardFamilyCalendar\AppPackages\`.

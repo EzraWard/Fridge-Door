@@ -75,7 +75,7 @@ public sealed class AppSettings
     public string LocationName { get; set; } = "Williamstown, WV";
     public double Latitude { get; set; } = 39.4006;
     public double Longitude { get; set; } = -81.4482;
-    public int IdleSeconds { get; set; } = 120;
+    public int IdleSeconds { get; set; } = 300;
     public bool NightDimEnabled { get; set; } = true;
     public int NightDimStartHour { get; set; } = 21;
     public int NightDimEndHour { get; set; } = 6;

@@ -16,4 +16,5 @@
     <SolidColorBrush x:Key="DemoTextBrush" Color="#F2D48A" />
     <SolidColorBrush x:Key="OverlayBrush" Color="#8C000000" />
     <SolidColorBrush x:Key="KeyboardBrush" Color="#242424" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1B3A4B" />
 </ResourceDictionary>

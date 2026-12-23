@@ -143,7 +143,8 @@ public sealed class AuthService
             try
             {
                 StorageFile file = await folder.GetFileAsync("msal.cache");
-                byte[] bytes = (await FileIO.ReadBufferAsync(file)).ToArray();
+                var buffer = await FileIO.ReadBufferAsync(file);
+                byte[] bytes = System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.ToArray(buffer);
                 args.TokenCache.DeserializeMsalV3(bytes);
             }
             catch

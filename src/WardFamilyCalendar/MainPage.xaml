@@ -10,15 +10,46 @@
         </Grid.ColumnDefinitions>
 
         <Border Grid.Column="0" Background="{ThemeResource RailBrush}" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="0,0,1,0">
-            <StackPanel Padding="10,18,10,16">
+            <Grid Padding="10,18,10,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Border Width="56" Height="56" CornerRadius="16" Background="{ThemeResource AccentBrush}" HorizontalAlignment="Center" Margin="0,0,0,22">
                     <TextBlock Text="WF" Foreground="White" FontWeight="Bold" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
-                <Button x:Name="NavCalendar" Content="Calendar" Click="NavCalendar_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8" Height="64" />
-                <Button x:Name="NavChores" Content="Chores" Click="NavChores_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8" Height="64" />
-                <Button x:Name="NavPhotos" Content="Photos" Click="NavPhotos_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8" Height="64" />
-                <Button x:Name="NavSettings" Content="Settings" Click="NavSettings_Click" HorizontalAlignment="Stretch" Height="64" />
-            </StackPanel>
+                <StackPanel Grid.Row="1">
+                    <Button x:Name="NavCalendar" Click="NavCalendar_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8" Height="68" Padding="4" Background="Transparent" BorderThickness="0">
+                        <StackPanel>
+                            <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" />
+                            <TextBlock Text="Calendar" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="NavChores" Click="NavChores_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8" Height="68" Padding="4" Background="Transparent" BorderThickness="0">
+                        <StackPanel>
+                            <TextBlock Text="&#xE9D5;" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" />
+                            <TextBlock Text="Chores" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="NavPhotos" Click="NavPhotos_Click" HorizontalAlignment="Stretch" Margin="0,0,0,8" Height="68" Padding="4" Background="Transparent" BorderThickness="0">
+                        <StackPanel>
+                            <TextBlock Text="&#xE91B;" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" />
+                            <TextBlock Text="Photos" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="NavSettings" Click="NavSettings_Click" HorizontalAlignment="Stretch" Height="68" Padding="4" Background="Transparent" BorderThickness="0">
+                        <StackPanel>
+                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="20" HorizontalAlignment="Center" />
+                            <TextBlock Text="Settings" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Border Grid.Row="3" Width="48" Height="48" CornerRadius="24" Background="{ThemeResource SurfaceAltBrush}" HorizontalAlignment="Center">
+                    <TextBlock Text="EW" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ThemeResource TextBrush}" />
+                </Border>
+            </Grid>
         </Border>
 
         <Grid Grid.Column="1" Padding="16,16,18,16">
@@ -28,45 +59,68 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Border Background="{ThemeResource SurfaceBrush}" CornerRadius="20" Padding="20,14" Margin="0,0,0,12">
+            <Border Background="{ThemeResource SurfaceBrush}" CornerRadius="20" Padding="20,12" Margin="0,0,0,12" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock x:Name="ClockText" FontSize="48" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" />
-                        <TextBlock x:Name="DateText" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource MutedBrush}" />
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="ClockText" FontSize="46" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" />
+                            <TextBlock x:Name="ClockPeriod" FontSize="20" FontWeight="SemiBold" Foreground="{ThemeResource MutedBrush}" VerticalAlignment="Bottom" Margin="6,0,0,8" />
+                        </StackPanel>
+                        <TextBlock x:Name="DateText" FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource MutedBrush}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" x:Name="ViewSwitcher">
-                        <Button Content="Month" Click="Month_Click" MinWidth="92" Height="48" Margin="0,0,6,0" />
-                        <Button Content="Week" Click="Week_Click" MinWidth="92" Height="48" Margin="0,0,6,0" />
-                        <Button Content="Day" Click="Day_Click" MinWidth="92" Height="48" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <TextBlock x:Name="WeatherTemp" FontSize="36" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" HorizontalAlignment="Right" />
-                        <TextBlock x:Name="WeatherMeta" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MutedBrush}" HorizontalAlignment="Right" />
-                        <TextBlock x:Name="ForecastText" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MutedBrush}" HorizontalAlignment="Right" />
-                    </StackPanel>
+                    <Border Grid.Column="1" Background="{ThemeResource SurfaceAltBrush}" CornerRadius="14" Padding="5" VerticalAlignment="Center">
+                        <Grid>
+                            <StackPanel x:Name="ViewSwitcher" Orientation="Horizontal">
+                                <Button x:Name="MonthButton" Content="Month" Click="Month_Click" MinWidth="88" Height="44" Margin="0,0,4,0" BorderThickness="0" />
+                                <Button x:Name="WeekButton" Content="Week" Click="Week_Click" MinWidth="88" Height="44" Margin="0,0,4,0" BorderThickness="0" />
+                                <Button x:Name="DayButton" Content="Day" Click="Day_Click" MinWidth="88" Height="44" BorderThickness="0" />
+                            </StackPanel>
+                            <StackPanel x:Name="ChoresSwitcher" Orientation="Horizontal" Visibility="Collapsed">
+                                <Button x:Name="ChoresTodayButton" Content="Today" Click="ChoresToday_Click" MinWidth="88" Height="44" Margin="0,0,4,0" BorderThickness="0" />
+                                <Button x:Name="ChoresWeekButton" Content="This week" Click="ChoresWeek_Click" MinWidth="108" Height="44" BorderThickness="0" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock x:Name="WeatherTemp" FontSize="34" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" HorizontalAlignment="Right" />
+                            <TextBlock x:Name="WeatherMeta" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource MutedBrush}" HorizontalAlignment="Right" TextAlignment="Right" />
+                        </StackPanel>
+                        <StackPanel x:Name="ForecastPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" />
+                    </Grid>
                 </Grid>
             </Border>
 
             <Grid Grid.Row="1" Margin="0,0,0,12">
-                <StackPanel x:Name="FilterPanel" Orientation="Horizontal" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Auto" VerticalAlignment="Center">
+                    <StackPanel x:Name="FilterPanel" Orientation="Horizontal" />
+                </ScrollViewer>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0">
                     <Border x:Name="StatusChip" Background="{ThemeResource DemoBrush}" CornerRadius="14" Padding="10,6" Margin="0,0,8,0" VerticalAlignment="Center">
                         <TextBlock x:Name="StatusText" Text="Demo data" Foreground="{ThemeResource DemoTextBrush}" FontWeight="Bold" FontSize="12" />
                     </Border>
-                    <Button Content="Today" Click="Today_Click" Height="46" Margin="0,0,8,0" />
-                    <Button Content="Add event" Click="AddEvent_Click" Height="46" Background="{ThemeResource AccentBrush}" Foreground="White" />
+                    <Button x:Name="TodayButton" Content="Today" Click="Today_Click" Height="46" Margin="0,0,8,0" />
+                    <Button x:Name="AddEventButton" Content="Add event" Click="AddEvent_Click" Height="46" Background="{ThemeResource AccentBrush}" Foreground="White" />
                 </StackPanel>
             </Grid>
 
-            <Border Grid.Row="2" Background="{ThemeResource SurfaceBrush}" CornerRadius="20" Padding="12">
+            <Border Grid.Row="2" Background="{ThemeResource SurfaceBrush}" CornerRadius="20" Padding="12" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1">
                 <Grid>
                     <Grid x:Name="MonthHost" />
-                    <ScrollViewer x:Name="WeekHost" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled" />
+                    <Grid x:Name="WeekHost" Visibility="Collapsed" />
                     <Grid x:Name="DayHost" Visibility="Collapsed" />
                     <Grid x:Name="ChoresHost" Visibility="Collapsed" />
                     <ScrollViewer x:Name="SettingsHost" Visibility="Collapsed" />
@@ -75,58 +129,82 @@
         </Grid>
 
         <Grid x:Name="EditorOverlay" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{ThemeResource OverlayBrush}">
-            <Border Width="860" Background="{ThemeResource SurfaceBrush}" CornerRadius="22" Padding="24" VerticalAlignment="Center" HorizontalAlignment="Center">
-                <StackPanel>
-                    <TextBlock x:Name="EditorTitle" Text="Add event" FontSize="26" FontWeight="Bold" Foreground="{ThemeResource TextBrush}" Margin="0,0,0,12" />
-                    <TextBox x:Name="EditorName" Header="Title" FontSize="20" Margin="0,0,0,10" />
-                    <ComboBox x:Name="EditorPerson" Header="Person and calendar" HorizontalAlignment="Stretch" Margin="0,0,0,10" />
-                    <CalendarDatePicker x:Name="EditorDate" Header="Date" HorizontalAlignment="Stretch" Margin="0,0,0,10" />
-                    <ToggleSwitch x:Name="EditorAllDay" Header="All day" Margin="0,0,0,10" />
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TimePicker x:Name="EditorStart" Header="Starts" />
-                        <TimePicker x:Name="EditorEnd" Header="Ends" Grid.Column="2" />
-                    </Grid>
-                    <TextBox x:Name="EditorLocation" Header="Location" FontSize="18" Margin="0,0,0,10" />
-                    <ComboBox x:Name="EditorRepeat" Header="Repeat" HorizontalAlignment="Stretch" Margin="0,0,0,16" />
-                    <Grid>
-                        <Button x:Name="EditorDelete" Content="Delete" Click="EditorDelete_Click" HorizontalAlignment="Left" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Content="Cancel" Click="EditorCancel_Click" Margin="0,0,8,0" Height="46" />
-                            <Button Content="Save" Click="EditorSave_Click" Height="46" Background="{ThemeResource AccentBrush}" Foreground="White" />
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
+            <Border MaxWidth="860" Margin="28" Background="{ThemeResource SurfaceBrush}" CornerRadius="22" Padding="24" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock x:Name="EditorTitle" Text="Add event" FontSize="26" FontWeight="Bold" Foreground="{ThemeResource TextBrush}" Margin="0,0,0,12" />
+                        <TextBox x:Name="EditorName" Header="Title" FontSize="20" Margin="0,0,0,10" />
+                        <TextBlock Text="Person and calendar" FontWeight="SemiBold" Foreground="{ThemeResource TextBrush}" Margin="0,0,0,6" />
+                        <StackPanel x:Name="EditorPeople" Orientation="Horizontal" Margin="0,0,0,10" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <CalendarDatePicker x:Name="EditorDate" Header="Date" HorizontalAlignment="Stretch" />
+                            <ToggleSwitch x:Name="EditorAllDay" Header="All day" Grid.Column="2" Toggled="EditorAllDay_Toggled" />
+                        </Grid>
+                        <Grid x:Name="EditorTimes" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TimePicker x:Name="EditorStart" Header="Starts" ClockIdentifier="12HourClock" />
+                            <TimePicker x:Name="EditorEnd" Header="Ends" Grid.Column="2" ClockIdentifier="12HourClock" />
+                        </Grid>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="EditorLocation" Header="Location" FontSize="18" />
+                            <ComboBox x:Name="EditorRepeat" Header="Repeat" Grid.Column="2" HorizontalAlignment="Stretch" />
+                        </Grid>
+                        <Grid Margin="0,8,0,0">
+                            <Button x:Name="EditorDelete" Content="Delete" Click="EditorDelete_Click" HorizontalAlignment="Left" Foreground="#C43E1C" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="Cancel" Click="EditorCancel_Click" Margin="0,0,8,0" Height="46" />
+                                <Button x:Name="EditorSave" Content="Save" Click="EditorSave_Click" Height="46" Background="{ThemeResource AccentBrush}" Foreground="White" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
         </Grid>
 
         <Grid x:Name="SlideshowOverlay" Grid.ColumnSpan="2" Visibility="Collapsed" Tapped="Slideshow_Tapped">
             <Image x:Name="SlideshowImage" Stretch="UniformToFill" />
+            <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,22,0,0" Background="#99000000" CornerRadius="16" Padding="14,8">
+                <TextBlock Text="Tap anywhere to return to the calendar" Foreground="White" FontSize="14" FontWeight="SemiBold" />
+            </Border>
             <Border VerticalAlignment="Bottom" Height="280">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#00000000" Offset="0" />
                         <GradientStop Color="#CC000000" Offset="1" />
                     </LinearGradientBrush>
-                </Border>
+                </Border.Background>
             </Border>
             <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="48">
-                <TextBlock x:Name="SlideClock" FontSize="84" FontWeight="SemiBold" Foreground="White" />
-                <TextBlock x:Name="SlideDate" FontSize="28" FontWeight="SemiBold" Foreground="White" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="SlideClock" FontSize="72" FontWeight="SemiBold" Foreground="White" />
+                    <TextBlock x:Name="SlidePeriod" FontSize="24" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Bottom" Margin="8,0,0,14" />
+                </StackPanel>
+                <TextBlock x:Name="SlideDate" FontSize="26" FontWeight="SemiBold" Foreground="White" />
+                <TextBlock x:Name="SlidePlace" FontSize="20" Foreground="White" />
             </StackPanel>
             <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="48">
                 <TextBlock x:Name="SlideWeather" FontSize="42" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Right" />
-                <TextBlock Text="Tap anywhere to return" FontSize="16" Foreground="White" HorizontalAlignment="Right" />
+                <TextBlock x:Name="SlideWeatherMeta" FontSize="18" Foreground="White" HorizontalAlignment="Right" />
             </StackPanel>
         </Grid>
 
         <Border x:Name="DimOverlay" Grid.ColumnSpan="2" Background="Black" Opacity="0" IsHitTestVisible="False" />
         <Border x:Name="Banner" Grid.ColumnSpan="2" VerticalAlignment="Top" Background="#8A6116" Padding="16,8" Visibility="Collapsed">
-            <TextBlock x:Name="BannerText" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            <TextBlock x:Name="BannerText" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" />
         </Border>
     </Grid>
 </Page>

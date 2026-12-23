@@ -53,6 +53,18 @@ public sealed class GraphService
             {
                 events.Add(ReadEvent(item, person.Id));
             }
+
+            if (doc.RootElement.TryGetProperty("@odata.nextLink", out JsonElement next) && next.GetString() is string nextUrl)
+            {
+                JsonDocument? more = await GetAsync(nextUrl);
+                if (more != null)
+                {
+                    foreach (JsonElement item in more.RootElement.GetProperty("value").EnumerateArray())
+                    {
+                        events.Add(ReadEvent(item, person.Id));
+                    }
+                }
+            }
         }
 
         return events;
@@ -263,8 +275,8 @@ public sealed class GraphService
 
     private static CalendarEvent ReadEvent(JsonElement item, string personId)
     {
-        DateTimeOffset start = DateTimeOffset.Parse(item.GetProperty("start").GetProperty("dateTime").GetString() ?? DateTime.Now.ToString("o"));
-        DateTimeOffset end = DateTimeOffset.Parse(item.GetProperty("end").GetProperty("dateTime").GetString() ?? DateTime.Now.AddHours(1).ToString("o"));
+        DateTimeOffset start = ReadGraphTime(item.GetProperty("start"));
+        DateTimeOffset end = ReadGraphTime(item.GetProperty("end"));
         string location = "";
         if (item.TryGetProperty("location", out JsonElement loc) && loc.TryGetProperty("displayName", out JsonElement name))
         {
@@ -281,5 +293,22 @@ public sealed class GraphService
             AllDay = item.TryGetProperty("isAllDay", out JsonElement allDay) && allDay.GetBoolean(),
             Location = location
         };
+    }
+
+    private static DateTimeOffset ReadGraphTime(JsonElement node)
+    {
+        string raw = node.GetProperty("dateTime").GetString() ?? DateTime.Now.ToString("o");
+        string zone = node.TryGetProperty("timeZone", out JsonElement tz) ? tz.GetString() ?? "UTC" : "UTC";
+        if (!DateTime.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime parsed))
+        {
+            return DateTimeOffset.Now;
+        }
+
+        if (string.Equals(zone, "UTC", StringComparison.OrdinalIgnoreCase))
+        {
+            return new DateTimeOffset(DateTime.SpecifyKind(parsed, DateTimeKind.Utc)).ToLocalTime();
+        }
+
+        return new DateTimeOffset(DateTime.SpecifyKind(parsed, DateTimeKind.Local));
     }
 }

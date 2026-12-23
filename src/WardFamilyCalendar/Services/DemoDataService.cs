@@ -61,10 +61,11 @@ public sealed class DemoDataService
         {
             if (item.Repeat == "weekly")
             {
-                DateTime cursor = item.Start.LocalDateTime.Date;
-                while (cursor < rangeStart.Date)
+                DateTime cursor = rangeStart.Date;
+                DayOfWeek weekday = item.Start.LocalDateTime.DayOfWeek;
+                while (cursor.DayOfWeek != weekday)
                 {
-                    cursor = cursor.AddDays(7);
+                    cursor = cursor.AddDays(1);
                 }
 
                 while (cursor < rangeEnd.Date)
@@ -103,6 +104,7 @@ public sealed class DemoDataService
         }
 
         AddWeekly("gus-soccer", "Soccer practice", "gus", DayOfWeek.Tuesday, 16, 0, 75, "Waverly Field");
+        AddWeekly("gus-soccer-wed", "Soccer practice", "gus", DayOfWeek.Wednesday, 16, 0, 75, "Waverly Field");
         AddWeekly("gus-soccer-thu", "Soccer practice", "gus", DayOfWeek.Thursday, 16, 0, 75, "Waverly Field");
         AddWeekly("chloe-piano", "Piano lesson", "chloe", DayOfWeek.Wednesday, 17, 30, 45, "412 Market St");
         AddWeekly("ivy-swim-mon", "Swim lessons", "ivy", DayOfWeek.Monday, 16, 30, 60, "Williamstown Y");
@@ -113,8 +115,10 @@ public sealed class DemoDataService
 
         _events.Add(Timed("vendor", "Vendor review", "ezra", today.AddHours(14), today.AddHours(15), "Teams"));
         _events.Add(Timed("dinner", "Family dinner", "family", today.AddHours(18.5), today.AddHours(19.5), "Home"));
-        _events.Add(AllDay("xmas-eve", "Christmas Eve dinner", "family", new DateTime(today.Year, 12, 24), new DateTime(today.Year, 12, 25)));
+        _events.Add(AllDay("xmas-eve", "Christmas Eve", "family", new DateTime(today.Year, 12, 24), new DateTime(today.Year, 12, 25)));
+        _events.Add(Timed("xmas-eve-dinner", "Christmas Eve dinner", "family", new DateTime(today.Year, 12, 24, 18, 0, 0), new DateTime(today.Year, 12, 24, 20, 0, 0), "Home"));
         _events.Add(AllDay("xmas", "Christmas", "family", new DateTime(today.Year, 12, 25), new DateTime(today.Year, 12, 26)));
+        _events.Add(AllDay("playdate", "Playdate", "ivy", new DateTime(today.Year, 12, 27), new DateTime(today.Year, 12, 28)));
         _events.Add(Timed("doctor", "Doctor", "caroline", new DateTime(today.Year, 12, 24, 9, 30, 0), new DateTime(today.Year, 12, 24, 10, 15, 0), "Clinic"));
         _events.Add(AllDay("sleepover", "Sleepover", "chloe", new DateTime(today.Year, 12, 26), new DateTime(today.Year, 12, 27)));
         _events.Add(Timed("library", "Library volunteer", "charlotte", monday.AddDays(1).AddHours(15), monday.AddDays(1).AddHours(16), "Library"));

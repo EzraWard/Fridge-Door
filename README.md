@@ -120,3 +120,7 @@ The app itself enables a packaged StartupTask, launches full screen, and restart
 Weather uses the free Open-Meteo API and needs no key. Default coordinates are Williamstown, West Virginia. Change the location name, latitude, and longitude in Settings.
 
 Demo slideshow photos ship in the app. In real mode, set the OneDrive folder path, for example `Pictures/FamilyCalendar`. The signed-in account needs `Files.Read`.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).

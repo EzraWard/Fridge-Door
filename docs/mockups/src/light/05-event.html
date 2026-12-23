@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Add or edit event</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand">WF</div>
+      <nav class="nav">
+        <a class="active" href="#"><span class="icon">&#xE787;</span>Calendar</a>
+        <a href="#"><span class="icon">&#xE9D5;</span>Chores</a>
+        <a href="#"><span class="icon">&#xE91B;</span>Photos</a>
+        <a href="#"><span class="icon">&#xE713;</span>Settings</a>
+      </nav>
+      <div class="spacer"></div>
+      <div class="who">EW</div>
+    </aside>
+    <section class="stage" style="position:relative">
+      <header class="header">
+        <div class="clock-block">
+          <div class="time">4:18<span>PM</span></div>
+          <div class="date">Wednesday, December 23 · Williamstown</div>
+        </div>
+        <div class="views">
+          <button class="on">Month</button>
+          <button>Week</button>
+          <button>Day</button>
+        </div>
+        <div class="weather">
+          <div class="now">
+            <div class="temp">38°</div>
+            <div class="meta">Partly cloudy<br>Williamstown, WV</div>
+          </div>
+        </div>
+      </header>
+      <div class="filters">
+        <div class="chip all">All</div>
+        <div class="chip"><span class="avatar gus">G</span>Gus</div>
+        <div class="chip"><span class="avatar chloe">C</span>Chloe</div>
+        <div class="chip"><span class="avatar ezra">E</span>Ezra</div>
+        <div class="chip"><span class="avatar charlotte">C</span>Charlotte</div>
+        <div class="chip"><span class="avatar caroline">C</span>Caroline</div>
+        <div class="chip"><span class="avatar ivy">I</span>Ivy</div>
+      </div>
+      <div class="panel" style="filter:blur(1px);opacity:0.55"></div>
+      <div class="overlay" style="bottom:292px">
+        <div class="sheet">
+          <h1>Edit event</h1>
+          <div class="form">
+            <div class="field full">
+              <label>Title</label>
+              <div class="box focus">Piano lesson<span style="width:2px;height:24px;background:#0f6cbd;margin-left:2px"></span></div>
+            </div>
+            <div class="field full">
+              <label>Person and calendar</label>
+              <div class="people-pick">
+                <div class="chip"><span class="avatar gus">G</span>Gus</div>
+                <div class="chip" style="outline:2px solid #c239b3"><span class="avatar chloe">C</span>Chloe</div>
+                <div class="chip"><span class="avatar ezra">E</span>Ezra</div>
+                <div class="chip"><span class="avatar charlotte">C</span>Charlotte</div>
+                <div class="chip"><span class="avatar caroline">C</span>Caroline</div>
+                <div class="chip"><span class="avatar ivy">I</span>Ivy</div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Date</label>
+              <div class="box">Wed, December 23, 2026</div>
+            </div>
+            <div class="field">
+              <label>All day</label>
+              <div class="toggle"><span>Timed event</span><div class="switch"></div></div>
+            </div>
+            <div class="field">
+              <label>Starts</label>
+              <div class="box">5:30 PM</div>
+            </div>
+            <div class="field">
+              <label>Ends</label>
+              <div class="box">6:15 PM</div>
+            </div>
+            <div class="field">
+              <label>Location</label>
+              <div class="box">412 Market St, Williamstown</div>
+            </div>
+            <div class="field">
+              <label>Repeat</label>
+              <div class="box">Weekly · Wednesday</div>
+            </div>
+          </div>
+          <div class="sheet-actions">
+            <button class="btn ghost" style="color:#a4262c">Delete</button>
+            <div style="display:flex;gap:8px">
+              <button class="btn ghost">Cancel</button>
+              <button class="btn primary">Save to Outlook</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="keyboard">
+        <div class="keys">
+          <div class="krow">
+            <div class="key">q</div><div class="key">w</div><div class="key">e</div><div class="key">r</div><div class="key">t</div><div class="key">y</div><div class="key">u</div><div class="key">i</div><div class="key">o</div><div class="key">p</div>
+          </div>
+          <div class="krow">
+            <div class="key">a</div><div class="key">s</div><div class="key">d</div><div class="key">f</div><div class="key">g</div><div class="key">h</div><div class="key">j</div><div class="key">k</div><div class="key">l</div>
+          </div>
+          <div class="krow">
+            <div class="key wide">Shift</div><div class="key">z</div><div class="key">x</div><div class="key">c</div><div class="key">v</div><div class="key">b</div><div class="key">n</div><div class="key">m</div><div class="key wide">Back</div>
+          </div>
+          <div class="krow">
+            <div class="key wide">123</div><div class="key space">space</div><div class="key">.</div><div class="key go">Save</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

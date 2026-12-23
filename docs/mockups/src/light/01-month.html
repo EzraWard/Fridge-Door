@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Month view</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand">WF</div>
+      <nav class="nav">
+        <a class="active" href="#"><span class="icon">&#xE787;</span>Calendar</a>
+        <a href="#"><span class="icon">&#xE9D5;</span>Chores</a>
+        <a href="#"><span class="icon">&#xE91B;</span>Photos</a>
+        <a href="#"><span class="icon">&#xE713;</span>Settings</a>
+      </nav>
+      <div class="spacer"></div>
+      <div class="who">EW</div>
+    </aside>
+    <section class="stage">
+      <header class="header">
+        <div class="clock-block">
+          <div class="time">4:18<span>PM</span></div>
+          <div class="date">Wednesday, December 23 · Williamstown</div>
+        </div>
+        <div class="views">
+          <button class="on">Month</button>
+          <button>Week</button>
+          <button>Day</button>
+        </div>
+        <div class="weather">
+          <div class="now">
+            <svg class="svg-wx" viewBox="0 0 48 48" fill="none">
+              <circle cx="20" cy="20" r="8" fill="#F2B705"/>
+              <path d="M16 32h18a7 7 0 0 0 0-14 9 9 0 0 0-17.2 2.4A6.5 6.5 0 0 0 16 32z" fill="#D0D7DE"/>
+            </svg>
+            <div>
+              <div class="temp">38°</div>
+              <div class="meta">Partly cloudy<br>H 41° · L 29°</div>
+            </div>
+          </div>
+          <div class="forecast">
+            <div class="d"><b>Thu</b><svg class="svg-wx sm" viewBox="0 0 48 48"><path d="M14 30h20a6 6 0 0 0 0-12 8 8 0 0 0-15.4 2A6 6 0 0 0 14 30z" fill="#8aa0b5"/><path d="M18 34v6M24 34v6M30 34v6" stroke="#4d7ea8" stroke-width="2"/></svg><span>41°</span></div>
+            <div class="d"><b>Fri</b><svg class="svg-wx sm" viewBox="0 0 48 48"><path d="M14 32h20a6 6 0 0 0 0-12 8 8 0 0 0-15.4 2A6 6 0 0 0 14 32z" fill="#9aa7b3"/></svg><span>36°</span></div>
+            <div class="d"><b>Sat</b><svg class="svg-wx sm" viewBox="0 0 48 48"><path d="M14 30h20a6 6 0 0 0 0-12 8 8 0 0 0-15.4 2A6 6 0 0 0 14 30z" fill="#9aa7b3"/><circle cx="18" cy="38" r="1.6" fill="#7aa0c4"/><circle cx="24" cy="40" r="1.6" fill="#7aa0c4"/><circle cx="30" cy="38" r="1.6" fill="#7aa0c4"/></svg><span>33°</span></div>
+            <div class="d"><b>Sun</b><svg class="svg-wx sm" viewBox="0 0 48 48"><path d="M14 30h20a6 6 0 0 0 0-12 8 8 0 0 0-15.4 2A6 6 0 0 0 14 30z" fill="#9aa7b3"/><circle cx="18" cy="38" r="1.6" fill="#7aa0c4"/><circle cx="24" cy="40" r="1.6" fill="#7aa0c4"/><circle cx="30" cy="38" r="1.6" fill="#7aa0c4"/></svg><span>29°</span></div>
+          </div>
+        </div>
+      </header>
+      <div class="filters">
+        <div class="chip all">All</div>
+        <div class="chip"><span class="avatar gus">G</span>Gus</div>
+        <div class="chip"><span class="avatar chloe">C</span>Chloe</div>
+        <div class="chip"><span class="avatar ezra">E</span>Ezra</div>
+        <div class="chip"><span class="avatar charlotte">C</span>Charlotte</div>
+        <div class="chip"><span class="avatar caroline">C</span>Caroline</div>
+        <div class="chip"><span class="avatar ivy">I</span>Ivy</div>
+        <div class="grow"></div>
+        <span class="demo">Demo data</span>
+        <button class="btn ghost">Today</button>
+        <button class="btn primary"><span class="icon">&#xE710;</span>Add event</button>
+      </div>
+      <div class="panel">
+        <div class="month-head">
+          <h1>December 2026</h1>
+          <div class="nav-days">
+            <button>‹</button>
+            <button>›</button>
+          </div>
+        </div>
+        <div class="dow">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div class="grid">
+          <div class="cell muted"><div class="n">29</div></div>
+          <div class="cell muted"><div class="n">30</div><div class="ev ivy"><i></i>4:30 Swim</div></div>
+          <div class="cell"><div class="n">1</div><div class="ev gus"><i></i>4:00 Soccer</div></div>
+          <div class="cell"><div class="n">2</div><div class="ev ivy"><i></i>4:30 Swim</div><div class="ev chloe"><i></i>5:30 Piano</div></div>
+          <div class="cell"><div class="n">3</div><div class="ev gus"><i></i>4:00 Soccer</div></div>
+          <div class="cell"><div class="n">4</div><div class="ev ezra"><i></i>9:00 Standup</div></div>
+          <div class="cell"><div class="n">5</div><div class="ev charlotte"><i></i>10:00 Ballet</div></div>
+
+          <div class="cell"><div class="n">6</div><div class="ev family"><i></i>Brunch</div></div>
+          <div class="cell"><div class="n">7</div><div class="ev ivy"><i></i>4:30 Swim</div></div>
+          <div class="cell"><div class="n">8</div><div class="ev gus"><i></i>4:00 Soccer</div></div>
+          <div class="cell"><div class="n">9</div><div class="ev ivy"><i></i>4:30 Swim</div><div class="ev chloe"><i></i>5:30 Piano</div></div>
+          <div class="cell"><div class="n">10</div><div class="ev gus"><i></i>4:00 Soccer</div></div>
+          <div class="cell"><div class="n">11</div></div>
+          <div class="cell"><div class="n">12</div><div class="ev charlotte"><i></i>10:00 Ballet</div></div>
+
+          <div class="cell"><div class="n">13</div></div>
+          <div class="cell"><div class="n">14</div><div class="ev ivy"><i></i>4:30 Swim</div></div>
+          <div class="cell"><div class="n">15</div><div class="ev gus"><i></i>4:00 Soccer</div></div>
+          <div class="cell"><div class="n">16</div><div class="ev ivy"><i></i>4:30 Swim</div><div class="ev chloe"><i></i>5:30 Piano</div></div>
+          <div class="cell"><div class="n">17</div><div class="ev gus"><i></i>4:00 Soccer</div><div class="ev caroline"><i></i>7:00 Book club</div></div>
+          <div class="cell"><div class="n">18</div></div>
+          <div class="cell"><div class="n">19</div><div class="ev charlotte"><i></i>10:00 Ballet</div></div>
+
+          <div class="cell"><div class="n">20</div><div class="ev family"><i></i>Brunch</div></div>
+          <div class="cell"><div class="n">21</div><div class="ev ivy"><i></i>4:30 Swim</div></div>
+          <div class="cell"><div class="n">22</div><div class="ev gus"><i></i>4:00 Soccer</div><div class="ev charlotte"><i></i>3:00 Library</div></div>
+          <div class="cell today"><div class="n">23</div><div class="ev gus"><i></i>4:00 Soccer</div><div class="ev ivy"><i></i>4:30 Swim</div><div class="ev chloe"><i></i>5:30 Piano</div><div class="more">+2 more</div></div>
+          <div class="cell"><div class="n">24</div><div class="ev caroline"><i></i>9:30 Doctor</div><div class="ev family"><i></i>Eve dinner</div></div>
+          <div class="cell"><div class="n">25</div><div class="ev family"><i></i>Christmas</div></div>
+          <div class="cell"><div class="n">26</div><div class="ev charlotte"><i></i>10:00 Ballet</div><div class="ev chloe"><i></i>Sleepover</div></div>
+
+          <div class="cell"><div class="n">27</div><div class="ev ivy"><i></i>Playdate</div></div>
+          <div class="cell"><div class="n">28</div><div class="ev gus"><i></i>10:00 Dentist</div><div class="ev ivy"><i></i>4:30 Swim</div></div>
+          <div class="cell"><div class="n">29</div><div class="ev gus"><i></i>4:00 Soccer</div></div>
+          <div class="cell"><div class="n">30</div><div class="ev ezra"><i></i>Offsite</div><div class="ev ivy"><i></i>4:30 Swim</div><div class="ev chloe"><i></i>5:30 Piano</div></div>
+          <div class="cell"><div class="n">31</div><div class="ev family"><i></i>New Year’s Eve</div></div>
+          <div class="cell muted"><div class="n">1</div></div>
+          <div class="cell muted"><div class="n">2</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

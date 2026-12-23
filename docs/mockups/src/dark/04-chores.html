@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Chores</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles-dark.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="rail">
+      <div class="brand">WF</div>
+      <nav class="nav">
+        <a href="#"><span class="icon">&#xE787;</span>Calendar</a>
+        <a class="active" href="#"><span class="icon">&#xE9D5;</span>Chores</a>
+        <a href="#"><span class="icon">&#xE91B;</span>Photos</a>
+        <a href="#"><span class="icon">&#xE713;</span>Settings</a>
+      </nav>
+      <div class="spacer"></div>
+      <div class="who">EW</div>
+    </aside>
+    <section class="stage">
+      <header class="header">
+        <div class="clock-block">
+          <div class="time">4:18<span>PM</span></div>
+          <div class="date">Wednesday, December 23 · Williamstown</div>
+        </div>
+        <div class="views">
+          <button class="on">Today</button>
+          <button>This week</button>
+        </div>
+        <div class="weather">
+          <div class="now">
+            <svg class="svg-wx" viewBox="0 0 48 48" fill="none">
+              <circle cx="20" cy="20" r="8" fill="#F2B705"/>
+              <path d="M16 32h18a7 7 0 0 0 0-14 9 9 0 0 0-17.2 2.4A6.5 6.5 0 0 0 16 32z" fill="#D0D7DE"/>
+            </svg>
+            <div>
+              <div class="temp">38°</div>
+              <div class="meta">Partly cloudy<br>H 41° · L 29°</div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <div class="filters">
+        <div class="chip all">Everyone</div>
+        <div class="chip"><span class="avatar gus">G</span>Gus</div>
+        <div class="chip"><span class="avatar chloe">C</span>Chloe</div>
+        <div class="chip"><span class="avatar ezra">E</span>Ezra</div>
+        <div class="chip"><span class="avatar charlotte">C</span>Charlotte</div>
+        <div class="chip"><span class="avatar caroline">C</span>Caroline</div>
+        <div class="chip"><span class="avatar ivy">I</span>Ivy</div>
+        <div class="grow"></div>
+        <span class="demo">Microsoft To Do · demo</span>
+      </div>
+      <div class="panel">
+        <div class="chores-head">
+          <h1>Chores for Wednesday</h1>
+          <span style="color:#c8c6c4;font-weight:650">14 of 24 done</span>
+        </div>
+        <div class="chores">
+          <section class="person-col">
+            <header><span class="avatar gus">G</span><div><b>Gus</b><span>2 of 4</span></div></header>
+            <div class="progress"><i style="width:50%;background:#0f6cbd"></i></div>
+            <div class="todo done"><span class="check on" style="background:#0f6cbd">✓</span>Make bed</div>
+            <div class="todo done"><span class="check on" style="background:#0f6cbd">✓</span>Feed the dog</div>
+            <div class="todo"><span class="check"></span>Take out trash</div>
+            <div class="todo"><span class="check"></span>Homework</div>
+            <button class="add-item">+ Add chore</button>
+          </section>
+          <section class="person-col">
+            <header><span class="avatar chloe">C</span><div><b>Chloe</b><span>3 of 4</span></div></header>
+            <div class="progress"><i style="width:75%;background:#c239b3"></i></div>
+            <div class="todo done"><span class="check on" style="background:#c239b3">✓</span>Make bed</div>
+            <div class="todo done"><span class="check on" style="background:#c239b3">✓</span>Dishes</div>
+            <div class="todo done"><span class="check on" style="background:#c239b3">✓</span>Practice piano</div>
+            <div class="todo"><span class="check"></span>Pack backpack</div>
+            <button class="add-item">+ Add chore</button>
+          </section>
+          <section class="person-col">
+            <header><span class="avatar ezra">E</span><div><b>Ezra</b><span>2 of 4</span></div></header>
+            <div class="progress"><i style="width:50%;background:#0e7a0d"></i></div>
+            <div class="todo done"><span class="check on" style="background:#0e7a0d">✓</span>Grocery run</div>
+            <div class="todo done"><span class="check on" style="background:#0e7a0d">✓</span>Pay bills</div>
+            <div class="todo"><span class="check"></span>Oil change reminder</div>
+            <div class="todo"><span class="check"></span>Call the dentist</div>
+            <button class="add-item">+ Add chore</button>
+          </section>
+          <section class="person-col">
+            <header><span class="avatar charlotte">C</span><div><b>Charlotte</b><span>2 of 4</span></div></header>
+            <div class="progress"><i style="width:50%;background:#ca5010"></i></div>
+            <div class="todo done"><span class="check on" style="background:#ca5010">✓</span>Water plants</div>
+            <div class="todo done"><span class="check on" style="background:#ca5010">✓</span>Make bed</div>
+            <div class="todo"><span class="check"></span>Fold laundry</div>
+            <div class="todo"><span class="check"></span>Reading log</div>
+            <button class="add-item">+ Add chore</button>
+          </section>
+          <section class="person-col">
+            <header><span class="avatar caroline">C</span><div><b>Caroline</b><span>3 of 4</span></div></header>
+            <div class="progress"><i style="width:75%;background:#5c2e91"></i></div>
+            <div class="todo done"><span class="check on" style="background:#5c2e91">✓</span>Vacuum living room</div>
+            <div class="todo done"><span class="check on" style="background:#5c2e91">✓</span>Start laundry</div>
+            <div class="todo done"><span class="check on" style="background:#5c2e91">✓</span>School forms</div>
+            <div class="todo"><span class="check"></span>Pack lunches</div>
+            <button class="add-item">+ Add chore</button>
+          </section>
+          <section class="person-col">
+            <header><span class="avatar ivy">I</span><div><b>Ivy</b><span>2 of 4</span></div></header>
+            <div class="progress"><i style="width:50%;background:#038387"></i></div>
+            <div class="todo done"><span class="check on" style="background:#038387">✓</span>Put toys away</div>
+            <div class="todo done"><span class="check on" style="background:#038387">✓</span>Make bed</div>
+            <div class="todo"><span class="check"></span>Set the table</div>
+            <div class="todo"><span class="check"></span>Brush teeth</div>
+            <button class="add-item">+ Add chore</button>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

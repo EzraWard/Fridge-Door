@@ -16,7 +16,7 @@ namespace WardFamilyCalendar;
 public sealed partial class MainPage : Page
 {
     private const int DayStartHour = 8;
-    private const int DayEndHour = 19;
+    private const int DayEndHour = 20;
 
     private readonly SettingsStore _settingsStore = new();
     private readonly DemoDataService _demo = new();
@@ -675,7 +675,7 @@ public sealed partial class MainPage : Page
         header.Children.Add(new TextBlock
         {
             Text = start.Month == start.AddDays(6).Month
-                ? $"{start:MMMM d} – {start.AddDays(6):d}"
+                ? $"{start:MMMM d} – {start.AddDays(6).Day}"
                 : $"{start:MMMM d} – {start.AddDays(6):MMMM d}",
             FontSize = 24,
             FontWeight = FontWeights.Bold,
@@ -766,7 +766,12 @@ public sealed partial class MainPage : Page
 
         double width = Math.Max(WeekHost.ActualWidth, 640);
         double height = Math.Max(WeekHost.ActualHeight - 168, 300);
-        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var scroll = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
         scroll.Content = BuildTimeGrid(start, 7, width, height, showNow: true);
         Grid.SetRow(scroll, 3);
         root.Children.Add(scroll);
@@ -1253,6 +1258,8 @@ public sealed partial class MainPage : Page
             FamilyPerson person = Person(chore.PersonId);
             await _graph.SetChoreDoneAsync(person.TodoListId, chore.Id, done);
         }
+
+        Render();
     }
 
     private async Task AddChoreAsync(FamilyPerson person)
@@ -1688,8 +1695,19 @@ public sealed partial class MainPage : Page
     }
 
     private void Month_Click(object sender, RoutedEventArgs e) { _view = CalendarViewKind.Month; Render(); }
-    private void Week_Click(object sender, RoutedEventArgs e) { _view = CalendarViewKind.Week; Render(); }
-    private void Day_Click(object sender, RoutedEventArgs e) { _view = CalendarViewKind.Day; Render(); }
+    private void Week_Click(object sender, RoutedEventArgs e)
+    {
+        _view = CalendarViewKind.Week;
+        Render();
+        _ = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, () => Render());
+    }
+
+    private void Day_Click(object sender, RoutedEventArgs e)
+    {
+        _view = CalendarViewKind.Day;
+        Render();
+        _ = Dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, () => Render());
+    }
     private void Today_Click(object sender, RoutedEventArgs e) { _anchor = DateTime.Today; Render(); }
     private void AddEvent_Click(object sender, RoutedEventArgs e) => OpenEditor(null);
     private void ChoresToday_Click(object sender, RoutedEventArgs e) { _choresWeek = false; Render(); }

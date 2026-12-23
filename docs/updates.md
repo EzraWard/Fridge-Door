@@ -10,29 +10,38 @@ The App Installer file checks for updates **on launch** and through **AutomaticB
 
 If a newer package is published while the calendar is running, the app reads the remote `.appinstaller` about once an hour and calls `CoreApplication.RequestRestartAsync` so Windows can apply the update and the calendar comes back full screen.
 
-## Placeholder URL
+## Release URL
 
-The GitHub repository does not exist yet. `packaging/release-config.json` therefore uses:
+Fridge Door releases are published from https://github.com/EzraWard/Fridge-Door. `packaging/release-config.json` and the `.appinstaller` template use:
 
 ```text
-https://github.com/OWNER/REPO/releases/latest/download
+https://github.com/EzraWard/Fridge-Door/releases/latest/download
 ```
 
-When the repository exists:
-
-1. Replace `OWNER/REPO` with the real GitHub owner and repository name.
-2. Keep the asset file names unchanged. GitHub `releases/latest/download/<file>` always serves the newest release asset with that name.
-3. Run `.\scripts\Publish-Release.ps1`.
-4. After `gh` is signed in, run `.\scripts\Publish-Release.ps1 -PublishGitHub` to create the GitHub Release and upload the MSIX, `.appinstaller`, and `.cer`.
+1. Keep the asset file names unchanged. GitHub `releases/latest/download/<file>` always serves the newest release asset with that name.
+2. Run `.\scripts\Publish-Release.ps1`. The generated `WardFamilyCalendar.appinstaller` points at that base URL.
+3. After `gh` is signed in, run `.\scripts\Publish-Release.ps1 -PublishGitHub` to create the GitHub Release and upload the MSIX, `.appinstaller`, and `.cer`.
 
 The first kiosk install must use the `.appinstaller` file, not a bare `.msix`. A bare MSIX install does not register the update URI.
+
+## One-time certificate trust
+
+Create the signing certificate on the publishing PC with `.\scripts\New-SigningCertificate.ps1`. That script makes a 10-year self-signed certificate whose subject is `CN=Ezra Ward`, matching the package Publisher. Copy only `WardFamilyCalendar.cer` to the Surface. The `.pfx` and its password stay on the publishing PC, outside this repository.
+
+On the Surface, open PowerShell as Administrator and run this once:
+
+```powershell
+Import-Certificate -FilePath .\WardFamilyCalendar.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+```
+
+Then install:
 
 ```powershell
 Add-AppxPackage -AppInstallerFile .\WardFamilyCalendar.appinstaller
 ```
 
-Trust `WardFamilyCalendar.cer` on the kiosk first. The publisher in the certificate must stay `CN=Ezra Ward`.
+Every later update must be signed with that same certificate, and the package Publisher must stay `CN=Ezra Ward`. A package signed by a different certificate will not install as an update. If the certificate is ever replaced, trust the new `.cer` on the Surface before publishing a package signed with it.
 
 ## Version bumps
 
-`Publish-Release.ps1` increments the fourth part of the package version in `Package.appxmanifest` on every run, then builds, signs, and writes `artifacts/release/<version>/`. Pass `-BumpVersion:$false` only when you need to rebuild the current version.
+`Publish-Release.ps1` increments the fourth part of the package version in `Package.appxmanifest` on every run, then builds, signs, and writes `artifacts/release/<version>/`. Pass `-NoBump` only when you need to rebuild the current version.

@@ -29,8 +29,8 @@ $templatePath = Join-Path $repoRoot "packaging\WardFamilyCalendar.appinstaller.t
 
 if (-not (Test-Path $configPath)) { throw "Missing $configPath" }
 $config = Get-Content $configPath -Raw | ConvertFrom-Json
-if ($config.baseUrl -match "OWNER/REPO") {
-    Write-Warning "baseUrl still uses the OWNER/REPO placeholder. Update packaging/release-config.json before the kiosk can fetch updates."
+if ([string]::IsNullOrWhiteSpace($config.baseUrl)) {
+    throw "packaging/release-config.json is missing baseUrl."
 }
 
 [xml]$manifest = Get-Content $manifestPath
@@ -64,17 +64,23 @@ Copy-Item $builtMsix.FullName $msixOut -Force
 $cert = $null
 if ($CertificateThumbprint) {
     $cert = Get-ChildItem Cert:\CurrentUser\My, Cert:\LocalMachine\My -ErrorAction SilentlyContinue |
-        Where-Object { $_.Thumbprint -eq $CertificateThumbprint } |
+        Where-Object { $_.Thumbprint -eq $CertificateThumbprint -and $_.HasPrivateKey } |
         Select-Object -First 1
 }
 if (-not $cert) {
     $cert = Get-ChildItem Cert:\CurrentUser\My |
         Where-Object { $_.Subject -eq $config.publisher -and $_.HasPrivateKey } |
+        Sort-Object NotAfter -Descending |
         Select-Object -First 1
 }
 if (-not $cert) {
-    $cert = New-SelfSignedCertificate -Type Custom -Subject $config.publisher -KeyUsage DigitalSignature -FriendlyName "Ward Family Calendar" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
-    Write-Host "Created signing certificate $($cert.Thumbprint)"
+    throw "No signing certificate for $($config.publisher) with a private key was found. Run .\scripts\New-SigningCertificate.ps1 on this PC, then publish again. Every update must be signed with that same certificate."
+}
+if ($cert.Subject -ne $config.publisher) {
+    throw "Signing certificate subject $($cert.Subject) does not match package Publisher $($config.publisher)."
+}
+if ($cert.NotAfter -lt (Get-Date).AddDays(30)) {
+    Write-Warning "Signing certificate expires $($cert.NotAfter.ToString('yyyy-MM-dd')). Create a long-lived replacement with .\scripts\New-SigningCertificate.ps1 before that date, and trust the new .cer on the Surface."
 }
 
 $cerOut = Join-Path $releaseDir $config.certificateFileName
@@ -94,6 +100,7 @@ $baseUrl = $config.baseUrl.TrimEnd("/")
 $appInstaller = Get-Content $templatePath -Raw
 $appInstaller = $appInstaller.Replace("{{VERSION}}", $nextVersion)
 $appInstaller = $appInstaller.Replace("{{BASE_URL}}", $baseUrl)
+$appInstaller = $appInstaller.Replace("https://github.com/EzraWard/Fridge-Door/releases/latest/download", $baseUrl)
 $appInstaller = $appInstaller.Replace("{{APPINSTALLER_FILE}}", $config.appInstallerFileName)
 $appInstaller = $appInstaller.Replace("{{PACKAGE_NAME}}", $config.packageName)
 $appInstaller = $appInstaller.Replace("{{PUBLISHER}}", $config.publisher)

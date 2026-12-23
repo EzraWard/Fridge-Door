@@ -1,6 +1,8 @@
-# Ward Family Calendar
+# Fridge Door
 
-Native Windows UWP wall calendar for the Ward household, built with C# and XAML on modern .NET. The layout follows the approved light mockups in `docs/mockups/light/` and includes a matching dark theme.
+Fridge Door is the Ward household wall calendar. The Windows app is still named Ward Family Calendar. It is a native UWP app built with C# and XAML on modern .NET. The layout follows the approved light mockups in `docs/mockups/light/` and includes a matching dark theme.
+
+Source: https://github.com/EzraWard/Fridge-Door
 
 Target display: 15-inch Microsoft Surface Book 2, 3240×2160, 3:2 landscape, Windows 11, mounted as an always-on single-app kiosk.
 
@@ -44,31 +46,34 @@ To bump the version, build, sign, and write App Installer assets:
 .\scripts\Publish-Release.ps1
 ```
 
-See [docs/updates.md](docs/updates.md) for the placeholder GitHub Release URL and auto-update settings.
+See [docs/updates.md](docs/updates.md) for the Fridge Door GitHub Release URL and auto-update settings.
 
 ### Sign and install
 
-1. Create a code-signing certificate whose subject matches the manifest publisher `CN=Ezra Ward`:
+The package Publisher is `CN=Ezra Ward`. Sign every build with the same self-signed code-signing certificate. App Installer auto-updates require that same certificate and Publisher on every later release.
+
+1. On the PC that publishes releases, create a 10-year certificate. The script writes only the public `WardFamilyCalendar.cer` into the working folder. Keep any `.pfx` backup and its password outside this repository.
 
 ```powershell
-$cert = New-SelfSignedCertificate -Type Custom -Subject "CN=Ezra Ward" -KeyUsage DigitalSignature -FriendlyName "Ward Family Calendar" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
-Export-Certificate -Cert $cert -FilePath .\WardFamilyCalendar.cer
+.\scripts\New-SigningCertificate.ps1
+.\scripts\New-SigningCertificate.ps1 -PfxPath "$env:USERPROFILE\FridgeDoor-signing.pfx"
 ```
 
-2. Sign the `.msix` with SignTool from the Windows SDK:
+2. `.\scripts\Publish-Release.ps1` signs the MSIX with that certificate from the current user's certificate store.
+
+3. On the Surface, trust the public certificate once, from an elevated PowerShell window:
 
 ```powershell
-& "C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe" sign /fd SHA256 /a /f .\WardFamilyCalendar.pfx /p <password> .\WardFamilyCalendar.msix
+Import-Certificate -FilePath .\WardFamilyCalendar.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 ```
 
-3. Trust the certificate on the kiosk PC (Local Machine Trusted People or Trusted Root, depending on how you export it), or enable **Developer Mode** under Settings > System > For developers.
-4. Install:
+4. Install from the `.appinstaller` file so auto-update is registered:
 
 ```powershell
-Add-AppxPackage .\WardFamilyCalendar.msix
+Add-AppxPackage -AppInstallerFile .\WardFamilyCalendar.appinstaller
 ```
 
-Developer Mode is enough for a one-off sideload. For a wall kiosk, trust the signing certificate so the package stays installable after Developer Mode is turned off.
+Developer Mode can sideload a package for a one-off test. The wall kiosk should trust the certificate in Local Machine Trusted People so installs and updates keep working after Developer Mode is turned off. Do not commit `.pfx`, `.p12`, or certificate passwords.
 
 ## Entra app registration
 

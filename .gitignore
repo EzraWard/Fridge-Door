@@ -4,5 +4,9 @@ AppPackages/
 artifacts/
 *.user
 *.pfx
+*.p12
+*.pem
+*.key
+*.snk
 *.cer
 .vs/

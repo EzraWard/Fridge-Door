@@ -776,15 +776,13 @@ public sealed partial class MainPage : Page
         Grid.SetRow(allDay, 2);
         root.Children.Add(allDay);
 
-        double width = Math.Max(WeekHost.ActualWidth, 640);
-        double height = Math.Max(WeekHost.ActualHeight - 168, 300);
         var scroll = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalAlignment = VerticalAlignment.Stretch,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
-        scroll.Content = BuildTimeGrid(start, 7, width, height, showNow: true);
+        BindTimeGrid(scroll, start, 7, showNow: true);
         Grid.SetRow(scroll, 3);
         root.Children.Add(scroll);
         WeekHost.Children.Add(root);
@@ -809,10 +807,13 @@ public sealed partial class MainPage : Page
             Margin = new Thickness(4, 2, 0, 8)
         });
 
-        double width = Math.Max(DayHost.ActualWidth * 0.58, 360);
-        double height = Math.Max(DayHost.ActualHeight - 48, 360);
-        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        scroll.Content = BuildTimeGrid(_anchor.Date, 1, width, height, showNow: _anchor.Date == DateTime.Today);
+        var scroll = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        BindTimeGrid(scroll, _anchor.Date, 1, showNow: _anchor.Date == DateTime.Today);
         Grid.SetRow(scroll, 1);
         left.Children.Add(scroll);
         root.Children.Add(left);
@@ -938,12 +939,40 @@ public sealed partial class MainPage : Page
         return card;
     }
 
+    private void BindTimeGrid(ScrollViewer scroll, DateTime startDay, int dayCount, bool showNow)
+    {
+        double lastWidth = 0;
+        double lastHeight = 0;
+
+        void Apply()
+        {
+            double width = scroll.ActualWidth;
+            double height = scroll.ActualHeight;
+            if (width < 8 || height < 8)
+            {
+                return;
+            }
+
+            if (Math.Abs(width - lastWidth) < 0.5 && Math.Abs(height - lastHeight) < 0.5)
+            {
+                return;
+            }
+
+            lastWidth = width;
+            lastHeight = height;
+            scroll.Content = BuildTimeGrid(startDay, dayCount, width, height, showNow);
+        }
+
+        scroll.SizeChanged += (_, _) => Apply();
+        scroll.Loaded += (_, _) => Apply();
+    }
+
     private Canvas BuildTimeGrid(DateTime startDay, int dayCount, double width, double height, bool showNow)
     {
         int hours = DayEndHour - DayStartHour;
         double hourHeight = Math.Max(28, height / hours);
         double labelWidth = 52;
-        double gridWidth = Math.Max(width - labelWidth, 280);
+        double gridWidth = Math.Max(width - labelWidth, 120);
         double colWidth = gridWidth / dayCount;
         var canvas = new Canvas
         {
@@ -1051,31 +1080,44 @@ public sealed partial class MainPage : Page
         }
 
         double slot = (colWidth - 6) / Math.Max(cols, 1);
+        double blockWidth = Math.Max(slot - 3, 18);
+        double blockHeight = Math.Max((endMin - startMin) / 60.0 * hourHeight - 2, 18);
+        bool tight = blockWidth < 64 || blockHeight < 28;
+        bool showSecondary = blockWidth >= 78 && blockHeight >= 36;
         var block = new Border
         {
-            Width = Math.Max(slot - 3, 24),
-            Height = Math.Max((endMin - startMin) / 60.0 * hourHeight - 2, 22),
+            Width = blockWidth,
+            Height = blockHeight,
             Background = PillFill(person.ColorHex),
             BorderBrush = BrushFrom(person.ColorHex),
-            BorderThickness = new Thickness(3, 0, 0, 0),
+            BorderThickness = new Thickness(tight ? 2 : 3, 0, 0, 0),
             CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(6, 3, 4, 3)
+            Padding = tight ? new Thickness(3, 1, 2, 1) : new Thickness(6, 3, 4, 3)
         };
         var stack = new StackPanel();
         stack.Children.Add(new TextBlock
         {
             Text = ev.Title,
-            FontSize = 12,
+            FontSize = tight ? 11 : 12,
             FontWeight = FontWeights.SemiBold,
             Foreground = ThemeBrush("TextBrush"),
-            TextTrimming = TextTrimming.CharacterEllipsis
+            TextWrapping = TextWrapping.NoWrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxLines = 1
         });
-        stack.Children.Add(new TextBlock
+        if (showSecondary)
         {
-            Text = $"{start:h:mm} – {end:h:mm}",
-            FontSize = 11,
-            Foreground = ThemeBrush("MutedBrush")
-        });
+            stack.Children.Add(new TextBlock
+            {
+                Text = $"{start:h:mm} – {end:h:mm}",
+                FontSize = 11,
+                Foreground = ThemeBrush("MutedBrush"),
+                TextWrapping = TextWrapping.NoWrap,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxLines = 1
+            });
+        }
+
         block.Child = stack;
         block.Tapped += (_, e) =>
         {

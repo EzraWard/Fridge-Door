@@ -1,5 +1,5 @@
 {
-  "baseUrl": "https://github.com/OWNER/REPO/releases/latest/download",
+  "baseUrl": "https://github.com/EzraWard/Fridge-Door/releases/latest/download",
   "packageName": "EzraWard.WardFamilyCalendar",
   "publisher": "CN=Ezra Ward",
   "architecture": "x64",

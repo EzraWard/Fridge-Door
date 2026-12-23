@@ -1,4 +1,4 @@
-# Ward Family Calendar mockups
+# Fridge Door mockups
 
 Approved light-mode mockups and matching Windows 11 dark-mode mockups for the 15-inch Surface Book 2 wall display (3240×2160, 3:2 landscape).
 

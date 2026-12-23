@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Configure a Windows 11 Home wall PC for the Ward Family Calendar.
+  Configure a Windows 11 Home wall PC for Fridge Door (Ward Family Calendar).
 
 .DESCRIPTION
   Home edition has no Assigned Access. This script auto-hides the taskbar, turns off

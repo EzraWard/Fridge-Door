@@ -48,4 +48,4 @@ Every later update must be signed with that same certificate, and the package Pu
 
 ## Version bumps
 
-`Publish-Release.ps1` increments the fourth part of the package version in `Package.appxmanifest` on every run, then builds x86, x64, and ARM64, signs the bundle, and writes `artifacts/release/<version>/`. Pass `-NoBump` only when you need to rebuild the current version.
+`Publish-Release.ps1` increments the fourth part of the package version in `Package.appxmanifest` on every run, then builds x86, x64, and ARM64, signs the bundle, and writes `artifacts/release/<version>/`. The bundle identity version is set to that same package version. The script stops if the bundle version and the `.appinstaller` `MainBundle` version differ. Pass `-NoBump` only when you need to rebuild the current version.

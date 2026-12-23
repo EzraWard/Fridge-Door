@@ -5,7 +5,8 @@
 
 .DESCRIPTION
   Reads packaging/release-config.json. Each release builds win-x86, win-x64, and win-arm64,
-  combines the packages into WardFamilyCalendar.msixbundle, and points the .appinstaller at that bundle.
+  combines the packages into WardFamilyCalendar.msixbundle, sets the bundle identity
+  version to the package manifest version, and points the .appinstaller at that bundle.
   By default the script writes a local release folder. Pass -PublishGitHub to create a GitHub Release
   after the GitHub CLI is signed in. Publish beta builds as a normal release, not a prerelease:
   GitHub /releases/latest skips prereleases, and the .appinstaller URLs use that path.
@@ -24,6 +25,31 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+function Get-BundleIdentityVersion([string]$bundlePath) {
+    $extract = Join-Path $env:TEMP ("wfc-bundle-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $extract | Out-Null
+    try {
+        $zipPath = Join-Path $extract "bundle.zip"
+        Copy-Item $bundlePath $zipPath
+        $unpacked = Join-Path $extract "unpacked"
+        Expand-Archive $zipPath $unpacked -Force
+        $manifestPath = Join-Path $unpacked "AppxMetadata\AppxBundleManifest.xml"
+        if (-not (Test-Path $manifestPath)) { throw "Bundle manifest missing from $bundlePath" }
+        [xml]$bundleManifest = Get-Content $manifestPath
+        $version = $bundleManifest.Bundle.Identity.Version
+        if (-not $version) {
+            $ns = New-Object System.Xml.XmlNamespaceManager $bundleManifest.NameTable
+            $ns.AddNamespace("b", "http://schemas.microsoft.com/appx/2013/bundle")
+            $version = $bundleManifest.SelectSingleNode("/b:Bundle/b:Identity", $ns).Version
+        }
+        if (-not $version) { throw "Could not read the bundle identity version from $bundlePath" }
+        return $version
+    } finally {
+        if (Test-Path $extract) { Remove-Item $extract -Recurse -Force }
+    }
+}
+
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $configPath = Join-Path $repoRoot "packaging\release-config.json"
 $manifestPath = Join-Path $repoRoot "src\WardFamilyCalendar\Package.appxmanifest"
@@ -137,7 +163,9 @@ if (-not $makeAppx) { throw "makeappx.exe was not found" }
 
 $bundleOut = Join-Path $releaseDir $config.bundleFileName
 if (Test-Path $bundleOut) { Remove-Item $bundleOut -Force }
-& $makeAppx.FullName bundle /d $bundleInput /p $bundleOut /o
+# Without /bv, MakeAppx stamps the bundle with the current date and time.
+# App Installer then rejects the bundle because MainBundle Version does not match.
+& $makeAppx.FullName bundle /d $bundleInput /p $bundleOut /bv $nextVersion /o
 if ($LASTEXITCODE -ne 0) { throw "MakeAppx bundle failed with exit code $LASTEXITCODE" }
 
 & $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $bundleOut
@@ -164,6 +192,19 @@ $appInstaller = $appInstaller.Replace("{{BUNDLE_FILE}}", $config.bundleFileName)
 $appInstaller = $appInstaller.Replace("{{HOURS}}", [string]$config.hoursBetweenUpdateChecks)
 $appInstallerOut = Join-Path $releaseDir $config.appInstallerFileName
 [IO.File]::WriteAllText($appInstallerOut, $appInstaller)
+
+$bundleVersion = Get-BundleIdentityVersion $bundleOut
+[xml]$writtenInstaller = Get-Content $appInstallerOut
+$installerVersion = $writtenInstaller.AppInstaller.MainBundle.Version
+if (-not $installerVersion) {
+    $installerNs = New-Object System.Xml.XmlNamespaceManager $writtenInstaller.NameTable
+    $installerNs.AddNamespace("ai", "http://schemas.microsoft.com/appx/appinstaller/2021")
+    $installerVersion = $writtenInstaller.SelectSingleNode("/ai:AppInstaller/ai:MainBundle", $installerNs).Version
+}
+if ($bundleVersion -ne $nextVersion -or $installerVersion -ne $nextVersion -or $bundleVersion -ne $installerVersion) {
+    throw "Bundle identity version '$bundleVersion' and appinstaller MainBundle version '$installerVersion' must both equal package version '$nextVersion'."
+}
+Write-Host "Bundle identity version $bundleVersion matches the appinstaller."
 
 Write-Host "Release assets:"
 Get-ChildItem $releaseDir -File | Format-Table Name, Length -AutoSize

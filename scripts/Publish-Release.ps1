@@ -247,6 +247,7 @@ if ($LASTEXITCODE -ne 0) {
         throw "signtool verify failed and the bundle signer does not match $($cert.Thumbprint)"
     }
     Write-Warning "signtool verify /pa did not trust the chain on this PC. Bundle is signed by $($cert.Thumbprint)."
+    $global:LASTEXITCODE = 0
 }
 
 $baseUrl = $config.baseUrl.TrimEnd("/")

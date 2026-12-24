@@ -1,18 +1,21 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Create the long-lived Fridge Door signing certificate on the owner's PC.
+  Create a replacement Fridge Door signing certificate after the current one expires.
 
 .DESCRIPTION
-  Creates a 10-year self-signed code-signing certificate whose subject matches the
-  package Publisher, CN=Ezra Ward. The key is RSA 3072 or larger, the signature
+  Current releases are signed with the existing Elementary packaging certificate.
+  Use this script only when that certificate is near expiry and a replacement is needed.
+  Creates a self-signed code-signing certificate whose subject matches the
+  package Publisher, CN=16499A74-7239-425D-8D4D-A75684AF24BE. The key is RSA 3072 or larger, the signature
   hash is SHA256, and the certificate has the code-signing EKU. Exports the public
   .cer for the Surface.
   Optionally exports a password-protected .pfx. Keep the .pfx and its password
   outside this repository. Never commit them.
 
-  Every App Installer update must be signed with this same certificate, and the
-  package Publisher must stay CN=Ezra Ward.
+  Every App Installer update must keep the package Publisher
+  CN=16499A74-7239-425D-8D4D-A75684AF24BE. After a replacement certificate is created,
+  trust the new FridgeDoor.cer on the Surface before installing a package signed with it.
 
 .EXAMPLE
   .\scripts\New-SigningCertificate.ps1
@@ -25,14 +28,14 @@ param(
     [int]$Years = 10,
     [ValidateSet(3072, 4096)]
     [int]$KeyLength = 3072,
-    [string]$Subject = "CN=Ezra Ward"
+    [string]$Subject = "CN=16499A74-7239-425D-8D4D-A75684AF24BE"
 )
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
 if (-not $CerPath) {
-    $CerPath = Join-Path $repoRoot "WardFamilyCalendar.cer"
+    $CerPath = Join-Path $repoRoot "FridgeDoor.cer"
 }
 
 function Test-InsideRepo([string]$path) {
@@ -87,7 +90,7 @@ if ($cerDir -and -not (Test-Path $cerDir)) {
 Export-Certificate -Cert $cert -FilePath $CerPath | Out-Null
 Write-Host "Wrote public certificate $CerPath"
 Write-Host "Copy that .cer to the Surface and trust it once:"
-Write-Host "  Import-Certificate -FilePath .\WardFamilyCalendar.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople"
+Write-Host "  Import-Certificate -FilePath .\FridgeDoor.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople"
 
 if ($PfxPath) {
     $password = Read-Host "Password for the .pfx backup" -AsSecureString

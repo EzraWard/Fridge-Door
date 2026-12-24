@@ -5,29 +5,32 @@
 
 .DESCRIPTION
   Reads packaging/release-config.json. Each release builds win-x86, win-x64, and win-arm64,
-  combines the packages into WardFamilyCalendar.msixbundle, sets the bundle identity
+  combines the packages into FridgeDoor.msixbundle, sets the bundle identity
   version to the package manifest version, and points the .appinstaller at that bundle.
+  Signing uses the Elementary packaging PFX and an empty password. The certificate
+  subject must be CN=16499A74-7239-425D-8D4D-A75684AF24BE.
   By default the script writes a local release folder. Pass -PublishGitHub to create a GitHub Release
   after the GitHub CLI is signed in. Publish beta builds as a normal release, not a prerelease:
   GitHub /releases/latest skips prereleases, and the .appinstaller URLs use that path.
 
 .EXAMPLE
-  .\scripts\Publish-Release.ps1
-  .\scripts\Publish-Release.ps1 -NoBump
-  .\scripts\Publish-Release.ps1 -PublishGitHub
+  .\scripts\Publish-Release.ps1 -NoBump -PfxPath C:\path\to\Elementary.Packaging_TemporaryKey.pfx
+  .\scripts\Publish-Release.ps1 -PublishGitHub -PfxPath C:\path\to\Elementary.Packaging_TemporaryKey.pfx
 #>
 [CmdletBinding()]
 param(
     [switch]$NoBump,
     [switch]$PublishGitHub,
     [string]$CertificateThumbprint = "",
+    [string]$PfxPath = "",
+    [string]$PfxPassword = "",
     [string]$MsBuildPath = "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\MSBuild\Current\Bin\MSBuild.exe"
 )
 
 $ErrorActionPreference = "Stop"
 
-function Get-BundleIdentityVersion([string]$bundlePath) {
-    $extract = Join-Path $env:TEMP ("wfc-bundle-" + [guid]::NewGuid().ToString("N"))
+function Get-BundleIdentity([string]$bundlePath) {
+    $extract = Join-Path $env:TEMP ("fd-bundle-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $extract | Out-Null
     try {
         $zipPath = Join-Path $extract "bundle.zip"
@@ -37,24 +40,60 @@ function Get-BundleIdentityVersion([string]$bundlePath) {
         $manifestPath = Join-Path $unpacked "AppxMetadata\AppxBundleManifest.xml"
         if (-not (Test-Path $manifestPath)) { throw "Bundle manifest missing from $bundlePath" }
         [xml]$bundleManifest = Get-Content $manifestPath
-        $version = $bundleManifest.Bundle.Identity.Version
-        if (-not $version) {
+        $identity = $bundleManifest.Bundle.Identity
+        if (-not $identity -or -not $identity.Version) {
             $ns = New-Object System.Xml.XmlNamespaceManager $bundleManifest.NameTable
             $ns.AddNamespace("b", "http://schemas.microsoft.com/appx/2013/bundle")
-            $version = $bundleManifest.SelectSingleNode("/b:Bundle/b:Identity", $ns).Version
+            $identity = $bundleManifest.SelectSingleNode("/b:Bundle/b:Identity", $ns)
         }
-        if (-not $version) { throw "Could not read the bundle identity version from $bundlePath" }
-        return $version
+        if (-not $identity -or -not $identity.Version) { throw "Could not read the bundle identity from $bundlePath" }
+        return [pscustomobject]@{
+            Name = [string]$identity.Name
+            Publisher = [string]$identity.Publisher
+            Version = [string]$identity.Version
+        }
     } finally {
         if (Test-Path $extract) { Remove-Item $extract -Recurse -Force }
     }
+}
+
+function Get-AppInstallerMainBundle([xml]$installer) {
+    $main = $installer.AppInstaller.MainBundle
+    if ($main -and $main.Version) { return $main }
+    $ns = New-Object System.Xml.XmlNamespaceManager $installer.NameTable
+    $ns.AddNamespace("ai", "http://schemas.microsoft.com/appx/appinstaller/2021")
+    return $installer.SelectSingleNode("/ai:AppInstaller/ai:MainBundle", $ns)
+}
+
+function Import-SigningCertificateFromPfx([string]$path, [string]$password) {
+    if (-not (Test-Path $path)) { throw "Signing PFX not found at $path" }
+    $secure = New-Object System.Security.SecureString
+    if ($password) {
+        foreach ($ch in $password.ToCharArray()) { $secure.AppendChar($ch) }
+    }
+    $flags = [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable -bor
+        [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::PersistKeySet -bor
+        [System.Security.Cryptography.X509Certificates.X509KeyStorageFlags]::UserKeySet
+    $loaded = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($path, $secure, $flags)
+    if (-not $loaded.HasPrivateKey) { throw "The PFX at $path does not contain a private key." }
+    $existing = Get-ChildItem Cert:\CurrentUser\My -ErrorAction SilentlyContinue |
+        Where-Object { $_.Thumbprint -eq $loaded.Thumbprint -and $_.HasPrivateKey } |
+        Select-Object -First 1
+    if (-not $existing) {
+        Import-PfxCertificate -FilePath $path -CertStoreLocation Cert:\CurrentUser\My -Password $secure | Out-Null
+        $existing = Get-ChildItem Cert:\CurrentUser\My |
+            Where-Object { $_.Thumbprint -eq $loaded.Thumbprint -and $_.HasPrivateKey } |
+            Select-Object -First 1
+    }
+    if (-not $existing) { throw "Imported the PFX, but the private key is not available in Cert:\CurrentUser\My." }
+    return $existing
 }
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $configPath = Join-Path $repoRoot "packaging\release-config.json"
 $manifestPath = Join-Path $repoRoot "src\WardFamilyCalendar\Package.appxmanifest"
 $projectPath = Join-Path $repoRoot "src\WardFamilyCalendar\WardFamilyCalendar.csproj"
-$templatePath = Join-Path $repoRoot "packaging\WardFamilyCalendar.appinstaller.template"
+$templatePath = Join-Path $repoRoot "packaging\FridgeDoor.appinstaller.template"
 
 if (-not (Test-Path $configPath)) { throw "Missing $configPath" }
 $config = Get-Content $configPath -Raw | ConvertFrom-Json
@@ -83,6 +122,13 @@ if (-not $NoBump) {
     $nextVersion = $currentVersion.ToString()
 }
 
+if ($manifest.Package.Identity.Name -ne $config.packageName) {
+    throw "Package Identity Name '$($manifest.Package.Identity.Name)' does not match release-config packageName '$($config.packageName)'."
+}
+if ($manifest.Package.Identity.Publisher -ne $config.publisher) {
+    throw "Package Identity Publisher '$($manifest.Package.Identity.Publisher)' does not match release-config publisher '$($config.publisher)'."
+}
+
 $env:PATH = "C:\Program Files\dotnet;" + $env:PATH
 $env:DOTNET_ROOT = "C:\Program Files\dotnet"
 if (-not (Test-Path $MsBuildPath)) { throw "MSBuild not found at $MsBuildPath" }
@@ -100,11 +146,17 @@ foreach ($arch in $architectures) {
     & $MsBuildPath $projectPath /p:Configuration=Release /p:Platform=$platform /restore /v:m /nologo
     if ($LASTEXITCODE -ne 0) { throw "Release build failed for $platform with exit code $LASTEXITCODE" }
 
-    $builtMsix = Get-ChildItem (Join-Path $repoRoot "src\WardFamilyCalendar\AppPackages") -Recurse -Filter "WardFamilyCalendar_${nextVersion}_${platform}.msix" |
+    $packageName = $config.packageName
+    $builtMsix = Get-ChildItem (Join-Path $repoRoot "src\WardFamilyCalendar\AppPackages") -Recurse -Filter "${packageName}_${nextVersion}_${platform}.msix" |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
     if (-not $builtMsix) {
-        $builtMsix = Get-ChildItem (Join-Path $repoRoot "src\WardFamilyCalendar\AppPackages") -Recurse -Filter "WardFamilyCalendar_${nextVersion}_$($arch.ToLowerInvariant()).msix" |
+        $builtMsix = Get-ChildItem (Join-Path $repoRoot "src\WardFamilyCalendar\AppPackages") -Recurse -Filter "${packageName}_${nextVersion}_$($arch.ToLowerInvariant()).msix" |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+    }
+    if (-not $builtMsix) {
+        $builtMsix = Get-ChildItem (Join-Path $repoRoot "src\WardFamilyCalendar\AppPackages") -Recurse -Filter "*_${nextVersion}_${platform}.msix" |
             Sort-Object LastWriteTime -Descending |
             Select-Object -First 1
     }
@@ -119,7 +171,9 @@ foreach ($arch in $architectures) {
 }
 
 $cert = $null
-if ($CertificateThumbprint) {
+if ($PfxPath) {
+    $cert = Import-SigningCertificateFromPfx $PfxPath $PfxPassword
+} elseif ($CertificateThumbprint) {
     $cert = Get-ChildItem Cert:\CurrentUser\My, Cert:\LocalMachine\My -ErrorAction SilentlyContinue |
         Where-Object { $_.Thumbprint -eq $CertificateThumbprint -and $_.HasPrivateKey } |
         Select-Object -First 1
@@ -131,13 +185,17 @@ if (-not $cert) {
         Select-Object -First 1
 }
 if (-not $cert) {
-    throw "No signing certificate for $($config.publisher) with a private key was found. Run .\scripts\New-SigningCertificate.ps1 on this PC, then publish again. Every update must be signed with that same certificate."
+    throw "No signing certificate for $($config.publisher) with a private key was found. Pass -PfxPath to the Elementary packaging PFX. The PFX password is empty. Keep the .pfx outside this repository."
 }
 if ($cert.Subject -ne $config.publisher) {
     throw "Signing certificate subject $($cert.Subject) does not match package Publisher $($config.publisher)."
 }
+$expectedThumbprint = if ($CertificateThumbprint) { $CertificateThumbprint } else { [string]$config.certificateThumbprint }
+if ($expectedThumbprint -and ($cert.Thumbprint -ne $expectedThumbprint.ToUpperInvariant())) {
+    throw "Signing certificate thumbprint $($cert.Thumbprint) does not match expected $expectedThumbprint."
+}
 if ($cert.NotAfter -lt (Get-Date).AddDays(30)) {
-    Write-Warning "Signing certificate expires $($cert.NotAfter.ToString('yyyy-MM-dd')). Create a long-lived replacement with .\scripts\New-SigningCertificate.ps1 before that date, and trust the new .cer on the Surface."
+    Write-Warning "Signing certificate expires $($cert.NotAfter.ToString('yyyy-MM-dd')). Updates after that date need a new certificate from the same publisher CN, and the new .cer must be trusted on the Surface."
 }
 
 $cerOut = Join-Path $releaseDir $config.certificateFileName
@@ -149,10 +207,22 @@ $signTool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse 
     Select-Object -First 1
 if (-not $signTool) { throw "signtool.exe was not found" }
 
+function Invoke-SignFile([string]$path) {
+    if ($PfxPath) {
+        if ([string]::IsNullOrEmpty($PfxPassword)) {
+            & $signTool.FullName sign /fd SHA256 /f $PfxPath $path
+        } else {
+            & $signTool.FullName sign /fd SHA256 /f $PfxPath /p $PfxPassword $path
+        }
+    } else {
+        & $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $path
+    }
+    if ($LASTEXITCODE -ne 0) { throw "signtool failed for $path" }
+}
+
 # MakeAppx requires every package in the bundle to be signed with the same certificate.
 Get-ChildItem $bundleInput -Filter *.msix | ForEach-Object {
-    & $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $_.FullName
-    if ($LASTEXITCODE -ne 0) { throw "signtool failed for $($_.Name)" }
+    Invoke-SignFile $_.FullName
 }
 
 $makeAppx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter makeappx.exe |
@@ -168,8 +238,7 @@ if (Test-Path $bundleOut) { Remove-Item $bundleOut -Force }
 & $makeAppx.FullName bundle /d $bundleInput /p $bundleOut /bv $nextVersion /o
 if ($LASTEXITCODE -ne 0) { throw "MakeAppx bundle failed with exit code $LASTEXITCODE" }
 
-& $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $bundleOut
-if ($LASTEXITCODE -ne 0) { throw "signtool failed for the bundle" }
+Invoke-SignFile $bundleOut
 & $signTool.FullName verify /pa $bundleOut
 if ($LASTEXITCODE -ne 0) {
     # A self-signed publisher is trusted only after the .cer is imported. Confirm the signature itself.
@@ -193,7 +262,7 @@ foreach ($arch in @("x86", "x64", "arm64")) {
     $frameworkOut = Join-Path $releaseDir "Microsoft.UI.Xaml.2.8.$arch.appx"
     Copy-Item $frameworkAppx $frameworkOut -Force
     if (-not $winuiVersion) {
-        $frameworkExtract = Join-Path $env:TEMP ("wfc-winui-" + [guid]::NewGuid().ToString("N"))
+        $frameworkExtract = Join-Path $env:TEMP ("fd-winui-" + [guid]::NewGuid().ToString("N"))
         New-Item -ItemType Directory -Path $frameworkExtract | Out-Null
         try {
             Copy-Item $frameworkAppx (Join-Path $frameworkExtract "framework.zip")
@@ -219,18 +288,22 @@ $appInstaller = $appInstaller.Replace("{{HOURS}}", [string]$config.hoursBetweenU
 $appInstallerOut = Join-Path $releaseDir $config.appInstallerFileName
 [IO.File]::WriteAllText($appInstallerOut, $appInstaller)
 
-$bundleVersion = Get-BundleIdentityVersion $bundleOut
+$bundleIdentity = Get-BundleIdentity $bundleOut
 [xml]$writtenInstaller = Get-Content $appInstallerOut
-$installerVersion = $writtenInstaller.AppInstaller.MainBundle.Version
-if (-not $installerVersion) {
-    $installerNs = New-Object System.Xml.XmlNamespaceManager $writtenInstaller.NameTable
-    $installerNs.AddNamespace("ai", "http://schemas.microsoft.com/appx/appinstaller/2021")
-    $installerVersion = $writtenInstaller.SelectSingleNode("/ai:AppInstaller/ai:MainBundle", $installerNs).Version
+$mainBundle = Get-AppInstallerMainBundle $writtenInstaller
+$installerVersion = [string]$mainBundle.Version
+$installerName = [string]$mainBundle.Name
+$installerPublisher = [string]$mainBundle.Publisher
+if ($bundleIdentity.Version -ne $nextVersion -or $installerVersion -ne $nextVersion -or $bundleIdentity.Version -ne $installerVersion) {
+    throw "Bundle identity version '$($bundleIdentity.Version)' and appinstaller MainBundle version '$installerVersion' must both equal package version '$nextVersion'."
 }
-if ($bundleVersion -ne $nextVersion -or $installerVersion -ne $nextVersion -or $bundleVersion -ne $installerVersion) {
-    throw "Bundle identity version '$bundleVersion' and appinstaller MainBundle version '$installerVersion' must both equal package version '$nextVersion'."
+if ($bundleIdentity.Name -ne $config.packageName -or $installerName -ne $config.packageName) {
+    throw "Bundle identity name '$($bundleIdentity.Name)' and appinstaller MainBundle name '$installerName' must both equal '$($config.packageName)'."
 }
-Write-Host "Bundle identity version $bundleVersion matches the appinstaller."
+if ($bundleIdentity.Publisher -ne $config.publisher -or $installerPublisher -ne $config.publisher) {
+    throw "Bundle identity publisher '$($bundleIdentity.Publisher)' and appinstaller MainBundle publisher '$installerPublisher' must both equal '$($config.publisher)'."
+}
+Write-Host "Bundle identity $($bundleIdentity.Name) / $($bundleIdentity.Publisher) / $($bundleIdentity.Version) matches the appinstaller."
 
 Write-Host "Release assets:"
 Get-ChildItem $releaseDir -File | Format-Table Name, Length -AutoSize

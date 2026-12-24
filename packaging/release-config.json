@@ -1,10 +1,11 @@
 {
   "baseUrl": "https://github.com/EzraWard/Fridge-Door/releases/latest/download",
-  "packageName": "EzraWard.WardFamilyCalendar",
-  "publisher": "CN=Ezra Ward",
+  "packageName": "FridgeDoor",
+  "publisher": "CN=16499A74-7239-425D-8D4D-A75684AF24BE",
   "architectures": ["x86", "x64", "arm64"],
   "hoursBetweenUpdateChecks": 4,
-  "bundleFileName": "WardFamilyCalendar.msixbundle",
-  "appInstallerFileName": "WardFamilyCalendar.appinstaller",
-  "certificateFileName": "WardFamilyCalendar.cer"
+  "bundleFileName": "FridgeDoor.msixbundle",
+  "appInstallerFileName": "FridgeDoor.appinstaller",
+  "certificateFileName": "FridgeDoor.cer",
+  "certificateThumbprint": "D278C9FBB9D45B778BB3D0618ADAD39FAC3D2717"
 }

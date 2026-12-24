@@ -1,6 +1,6 @@
 # Fridge Door
 
-Fridge Door is the Ward household wall calendar. The Windows app is still named Ward Family Calendar. It is a native UWP app built with C# and XAML on modern .NET. The layout follows the approved light mockups in `docs/mockups/light/` and includes a matching dark theme.
+Fridge Door is the Ward household wall calendar. It is a native UWP app built with C# and XAML on modern .NET. The layout follows the approved light mockups in `docs/mockups/light/` and includes a matching dark theme.
 
 Source: https://github.com/EzraWard/Fridge-Door
 
@@ -51,27 +51,29 @@ See [docs/updates.md](docs/updates.md) for the Fridge Door GitHub Release URL an
 
 ### Sign and install
 
-The package Publisher is `CN=Ezra Ward`. Sign every build with the same self-signed code-signing certificate. App Installer auto-updates require that same certificate and Publisher on every later release.
+The package Identity Name is `FridgeDoor`. The package Publisher is `CN=16499A74-7239-425D-8D4D-A75684AF24BE`, the same Store publisher ID used by Elementary and Insomnia. Sign every build with that packaging certificate. App Installer auto-updates require that same certificate and Publisher on every later release.
 
-1. On the PC that publishes releases, create a 10-year certificate. The script writes only the public `WardFamilyCalendar.cer` into the working folder. Keep any `.pfx` backup and its password outside this repository.
+The current certificate SHA1 thumbprint is `D278C9FBB9D45B778BB3D0618ADAD39FAC3D2717`. It expires on 2027-05-27. Updates after that date need a new certificate from the same publisher CN, and the new `FridgeDoor.cer` must be trusted on the Surface before that package is installed.
+
+1. Keep the packaging `.pfx` outside this repository. The password is empty. Pass the PFX path when publishing:
 
 ```powershell
-.\scripts\New-SigningCertificate.ps1
-.\scripts\New-SigningCertificate.ps1 -PfxPath "$env:USERPROFILE\FridgeDoor-signing.pfx"
+.\scripts\Publish-Release.ps1 -NoBump -PfxPath C:\path\to\Elementary.Packaging_TemporaryKey.pfx
 ```
 
-2. `.\scripts\Publish-Release.ps1` builds the x86, x64, and ARM64 packages, bundles them, and signs `WardFamilyCalendar.msixbundle` with that certificate from the current user's certificate store.
+2. `.\scripts\Publish-Release.ps1` builds the x86, x64, and ARM64 packages, bundles them, and signs `FridgeDoor.msixbundle` with that PFX. It also writes the public `FridgeDoor.cer`.
 
 3. On the Surface, trust the public certificate once, from an elevated PowerShell window:
 
 ```powershell
-Import-Certificate -FilePath .\WardFamilyCalendar.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Import-Certificate -FilePath .\FridgeDoor.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 ```
 
-4. Install from the `.appinstaller` file so auto-update is registered:
+4. Version 0.3.0.0 changes the package identity, so a PC that already has `EzraWard.WardFamilyCalendar` needs a one-time uninstall, then a fresh install:
 
 ```powershell
-Add-AppxPackage -AppInstallerFile .\WardFamilyCalendar.appinstaller
+Get-AppxPackage -Name EzraWard.WardFamilyCalendar | Remove-AppxPackage
+Add-AppxPackage -AppInstallerFile .\FridgeDoor.appinstaller
 ```
 
 Developer Mode can sideload a package for a one-off test. The wall kiosk should trust the certificate in Local Machine Trusted People so installs and updates keep working after Developer Mode is turned off. Do not commit `.pfx`, `.p12`, or certificate passwords.

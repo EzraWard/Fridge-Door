@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Configure a Windows 11 Home wall PC for Fridge Door (Ward Family Calendar).
+  Configure a Windows 11 Home wall PC for Fridge Door.
 
 .DESCRIPTION
   Home edition has no Assigned Access. This script auto-hides the taskbar, turns off
@@ -15,9 +15,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$package = Get-AppxPackage -Name "EzraWard.WardFamilyCalendar"
+$package = Get-AppxPackage -Name "FridgeDoor"
 if (-not $package) {
-    throw "Install Ward Family Calendar from the .appinstaller file before running this script."
+    throw "Install Fridge Door from the .appinstaller file before running this script."
 }
 
 # Auto-hide the taskbar for the current user.
@@ -44,7 +44,7 @@ if (-not (Test-Path $quietHours)) {
 
 $family = $package.PackageFamilyName
 $launch = "explorer.exe shell:AppsFolder\$family!App"
-$taskName = "WardFamilyCalendarRelaunch"
+$taskName = "FridgeDoorRelaunch"
 $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -Command `"if (-not (Get-Process WardFamilyCalendar -ErrorAction SilentlyContinue)) { Start-Process explorer.exe 'shell:AppsFolder\$family!App' }`""
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes $RelaunchMinutes) -RepetitionDuration (New-TimeSpan -Days 3650)
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited

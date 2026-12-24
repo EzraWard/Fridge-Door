@@ -7,14 +7,14 @@
   IgnorableNamespaces="uap uap5 mp">
 
   <Identity
-    Name="EzraWard.WardFamilyCalendar"
-    Publisher="CN=Ezra Ward"
-    Version="0.2.0.0" />
+    Name="FridgeDoor"
+    Publisher="CN=16499A74-7239-425D-8D4D-A75684AF24BE"
+    Version="0.3.0.0" />
 
   <mp:PhoneIdentity PhoneProductId="8f3c2a91-6d44-4b1e-9c70-2a7e5d91b4c8" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
   <Properties>
-    <DisplayName>Ward Family Calendar</DisplayName>
+    <DisplayName>Fridge Door</DisplayName>
     <PublisherDisplayName>Ezra Ward</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -32,7 +32,7 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="WardFamilyCalendar.App">
       <uap:VisualElements
-        DisplayName="Ward Family Calendar"
+        DisplayName="Fridge Door"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png"
         Description="Family wall calendar for the Ward household"
@@ -46,9 +46,9 @@
       <Extensions>
         <uap5:Extension Category="windows.startupTask">
           <uap5:StartupTask
-            TaskId="WardFamilyCalendarStartup"
+            TaskId="FridgeDoorStartup"
             Enabled="false"
-            DisplayName="Ward Family Calendar" />
+            DisplayName="Fridge Door" />
         </uap5:Extension>
       </Extensions>
     </Application>

@@ -10,7 +10,7 @@ namespace WardFamilyCalendar;
 
 public partial class App : Application
 {
-    public const string StartupTaskId = "WardFamilyCalendarStartup";
+    public const string StartupTaskId = "FridgeDoorStartup";
 
     public App()
     {

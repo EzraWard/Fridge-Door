@@ -3,14 +3,17 @@ using WardFamilyCalendar.Models;
 using WardFamilyCalendar.Services;
 using Windows.System.Display;
 using Windows.UI;
+using Windows.UI.Input;
 using Windows.UI.Text;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
 using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Media.Animation;
 using Windows.UI.Xaml.Media.Imaging;
 using Windows.UI.Xaml.Shapes;
+using Windows.Devices.Input;
 
 namespace WardFamilyCalendar;
 
@@ -52,6 +55,12 @@ public sealed partial class MainPage : Page
     private bool? _appliedDark;
     private double _lastWidth;
     private double _lastHeight;
+    private uint? _edgePointerId;
+    private Windows.Foundation.Point _edgeStart;
+    private bool _edgeRevealArmed;
+    private string _shownSurface = "";
+    private Storyboard? _surfaceStoryboard;
+    private Storyboard? _thumbStoryboard;
 
     public MainPage()
     {
@@ -62,7 +71,12 @@ public sealed partial class MainPage : Page
         _uiSettings.ColorValuesChanged += UiSettings_ColorValuesChanged;
         PointerPressed += (_, _) => NoteInput();
         KeyDown += (_, _) => NoteInput();
+        AddHandler(PointerPressedEvent, new PointerEventHandler(OnTitleBarEdgePointerPressed), true);
         AddHandler(PointerMovedEvent, new PointerEventHandler(RevealTitleBarFromTopEdge), true);
+        AddHandler(PointerReleasedEvent, new PointerEventHandler(OnTitleBarEdgePointerReleased), true);
+        AddHandler(PointerCanceledEvent, new PointerEventHandler(OnTitleBarEdgePointerReleased), true);
+        AddHandler(PointerCaptureLostEvent, new PointerEventHandler(OnTitleBarEdgePointerReleased), true);
+        ViewSwitcher.SizeChanged += (_, _) => LayoutViewSwitcher(animate: false);
         SizeChanged += (_, e) =>
         {
             if (!IsLoaded || _settingsMode)
@@ -95,6 +109,7 @@ public sealed partial class MainPage : Page
         }
 
         ApplyTheme(force: true);
+        ApplyIconFont();
         await ApplyFamilyPhotoAsync();
         KeepAwake();
         EditorRepeat.Items.Add("Does not repeat");
@@ -139,10 +154,53 @@ public sealed partial class MainPage : Page
         }
     }
 
+    private void OnTitleBarEdgePointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        PointerPoint point = e.GetCurrentPoint(this);
+        PointerDeviceType device = point.PointerDevice.PointerDeviceType;
+        if (device != PointerDeviceType.Touch && device != PointerDeviceType.Pen)
+        {
+            return;
+        }
+
+        // A finger swipe that starts on the top bezel usually lands a little below y=0.
+        if (point.Position.Y <= 40)
+        {
+            _edgePointerId = e.Pointer.PointerId;
+            _edgeStart = point.Position;
+            _edgeRevealArmed = true;
+        }
+    }
+
+    private void OnTitleBarEdgePointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (_edgePointerId == e.Pointer.PointerId)
+        {
+            _edgePointerId = null;
+            _edgeRevealArmed = false;
+        }
+    }
+
     private void RevealTitleBarFromTopEdge(object sender, PointerRoutedEventArgs e)
     {
-        if (e.GetCurrentPoint(this).Position.Y <= 3)
+        PointerPoint point = e.GetCurrentPoint(this);
+        if (point.PointerDevice.PointerDeviceType == PointerDeviceType.Mouse && point.Position.Y <= 3)
         {
+            App.RevealSystemTitleBar();
+            return;
+        }
+
+        if (!_edgeRevealArmed || _edgePointerId != e.Pointer.PointerId)
+        {
+            return;
+        }
+
+        double dy = point.Position.Y - _edgeStart.Y;
+        double dx = Math.Abs(point.Position.X - _edgeStart.X);
+        // Require a deliberate downward pull so taps and sideways scrolling stay quiet.
+        if (dy >= 24 && dy > dx * 1.15)
+        {
+            _edgeRevealArmed = false;
             App.RevealSystemTitleBar();
         }
     }
@@ -321,6 +379,8 @@ public sealed partial class MainPage : Page
         ClockText.FontSize = compact ? 36 : 46;
         WeatherTemp.FontSize = compact ? 28 : 34;
         DateText.FontSize = compact ? 15 : 18;
+        ViewSwitcher.Width = compact ? 264 : 300;
+        ViewSwitcher.Height = 48;
     }
 
     private void RenderForecast()
@@ -374,12 +434,14 @@ public sealed partial class MainPage : Page
         ChoresHost.Visibility = _choresMode && !_settingsMode ? Visibility.Visible : Visibility.Collapsed;
         SettingsHost.Visibility = _settingsMode ? Visibility.Visible : Visibility.Collapsed;
         ViewSwitcher.Visibility = _choresMode || _settingsMode ? Visibility.Collapsed : Visibility.Visible;
+        ViewSwitcherTrack.Visibility = Visibility.Visible;
         ChoresSwitcher.Visibility = _choresMode && !_settingsMode ? Visibility.Visible : Visibility.Collapsed;
         TodayButton.Visibility = _settingsMode ? Visibility.Collapsed : Visibility.Visible;
         AddEventButton.Visibility = _choresMode || _settingsMode ? Visibility.Collapsed : Visibility.Visible;
 
         PaintNav();
         PaintSwitcher();
+        AnimateSurfaceIfChanged();
         RenderFilters();
         if (_settingsMode)
         {
@@ -419,11 +481,66 @@ public sealed partial class MainPage : Page
 
     private void PaintSwitcher()
     {
-        StyleSwitch(MonthButton, _view == CalendarViewKind.Month);
-        StyleSwitch(WeekButton, _view == CalendarViewKind.Week);
-        StyleSwitch(DayButton, _view == CalendarViewKind.Day);
+        bool calendar = !_choresMode && !_settingsMode;
+        ViewSwitcher.Visibility = calendar ? Visibility.Visible : Visibility.Collapsed;
+        ViewSwitcherTrack.Visibility = calendar || (_choresMode && !_settingsMode) ? Visibility.Visible : Visibility.Collapsed;
+        if (calendar)
+        {
+            StyleSegment(MonthButton, _view == CalendarViewKind.Month);
+            StyleSegment(WeekButton, _view == CalendarViewKind.Week);
+            StyleSegment(DayButton, _view == CalendarViewKind.Day);
+            LayoutViewSwitcher(animate: true);
+        }
+
         StyleSwitch(ChoresTodayButton, !_choresWeek);
         StyleSwitch(ChoresWeekButton, _choresWeek);
+    }
+
+    private void StyleSegment(Button button, bool on)
+    {
+        button.Background = new SolidColorBrush(Colors.Transparent);
+        button.BorderThickness = new Thickness(0);
+        button.Foreground = on ? ThemeBrush("SegmentActiveTextBrush") : ThemeBrush("SegmentInactiveTextBrush");
+        button.FontWeight = on ? FontWeights.Bold : FontWeights.SemiBold;
+    }
+
+    private void LayoutViewSwitcher(bool animate)
+    {
+        if (ViewSwitcher.Visibility != Visibility.Visible || ViewSwitcher.ActualWidth < 8)
+        {
+            return;
+        }
+
+        double segment = ViewSwitcher.ActualWidth / 3.0;
+        ViewSwitcherThumb.Width = Math.Max(segment, 1);
+        ViewSwitcherThumb.Height = Math.Max(ViewSwitcher.ActualHeight, 1);
+        int index = _view switch
+        {
+            CalendarViewKind.Week => 1,
+            CalendarViewKind.Day => 2,
+            _ => 0
+        };
+        double to = index * segment;
+        if (!animate || Math.Abs(ViewSwitcherThumbTransform.X - to) < 0.5)
+        {
+            _thumbStoryboard?.Stop();
+            ViewSwitcherThumbTransform.X = to;
+            return;
+        }
+
+        _thumbStoryboard?.Stop();
+        var animation = new DoubleAnimation
+        {
+            To = to,
+            Duration = TimeSpan.FromMilliseconds(220),
+            EnableDependentAnimation = true,
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        Storyboard.SetTarget(animation, ViewSwitcherThumbTransform);
+        Storyboard.SetTargetProperty(animation, "X");
+        _thumbStoryboard = new Storyboard();
+        _thumbStoryboard.Children.Add(animation);
+        _thumbStoryboard.Begin();
     }
 
     private void StyleSwitch(Button button, bool on)
@@ -438,6 +555,57 @@ public sealed partial class MainPage : Page
         {
             button.ClearValue(Button.StyleProperty);
         }
+    }
+
+    private void AnimateSurfaceIfChanged()
+    {
+        string surface = _settingsMode ? "settings" : _choresMode ? "chores" : _view.ToString();
+        FrameworkElement host = _settingsMode ? SettingsHost : _choresMode ? ChoresHost : _view switch
+        {
+            CalendarViewKind.Week => WeekHost,
+            CalendarViewKind.Day => DayHost,
+            _ => MonthHost
+        };
+
+        if (surface == _shownSurface)
+        {
+            return;
+        }
+
+        _shownSurface = surface;
+        AnimateEntrance(host);
+    }
+
+    private void AnimateEntrance(FrameworkElement host)
+    {
+        _surfaceStoryboard?.Stop();
+        var transform = new TranslateTransform { Y = 12 };
+        host.RenderTransform = transform;
+        host.Opacity = 0;
+
+        var fade = new DoubleAnimation
+        {
+            To = 1,
+            Duration = TimeSpan.FromMilliseconds(180),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        Storyboard.SetTarget(fade, host);
+        Storyboard.SetTargetProperty(fade, "Opacity");
+
+        var slide = new DoubleAnimation
+        {
+            To = 0,
+            Duration = TimeSpan.FromMilliseconds(220),
+            EnableDependentAnimation = true,
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        Storyboard.SetTarget(slide, transform);
+        Storyboard.SetTargetProperty(slide, "Y");
+
+        _surfaceStoryboard = new Storyboard();
+        _surfaceStoryboard.Children.Add(fade);
+        _surfaceStoryboard.Children.Add(slide);
+        _surfaceStoryboard.Begin();
     }
 
     private IEnumerable<CalendarEvent> VisibleEvents() =>
@@ -1841,6 +2009,7 @@ public sealed partial class MainPage : Page
         SlideshowOverlay.Visibility = Visibility.Visible;
         _slideTimer.Start();
         ShowPhoto();
+        AnimateEntrance(SlideshowOverlay);
     }
 
     private void HideSlideshow()
@@ -1889,6 +2058,15 @@ public sealed partial class MainPage : Page
         {
             return null;
         }
+    }
+
+    private void ApplyIconFont()
+    {
+        var fluent = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
+        NavCalendarIcon.FontFamily = fluent;
+        NavChoresIcon.FontFamily = fluent;
+        NavPhotosIcon.FontFamily = fluent;
+        NavSettingsIcon.FontFamily = fluent;
     }
 
     private Brush ThemeBrush(string key) => ThemeService.GetBrush(key);
